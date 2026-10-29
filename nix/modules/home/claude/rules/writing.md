@@ -63,6 +63,11 @@ copy their structure when writing as me.
 - **Prose for reasoning, bullets for enumeration.** A bullet that needs
   explaining gets an indented paragraph beneath it. Use `> [!NOTE]` for a caveat
   a reviewer must not miss.
+- **Backtick every literal that a typo would break.** If changing one character
+  of a value would cause an error or change behaviour, put it in backticks.
+  That covers file names and paths, env var names, config and YAML keys and
+  their values, flags, commands and identifiers. Code comments follow the
+  project's own convention where it has one (see `code.md`).
 - **Australian/British spelling**, as in behaviour, favour, optimise,
   normalisation, recognised.
 - **Light informality is fine in small doses**, such as "<-- :D", "future code
