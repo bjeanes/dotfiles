@@ -3,11 +3,16 @@
 # is in nixpkgs
 { pkgs, ... }:
 (pkgs.callPackage ./package.nix { }).overrideAttrs (old: {
-  # GNU patch, the usual `patch` on Linux and the one Nix puts first on macOS,
-  # rejects some partial-hunk selections that `git apply` accepts:
-  # https://github.com/mvzink/jj-hunk-tool/issues/2
-  patches = old.patches or [ ] ++ [ ./git-apply.patch ];
+  # The Hegel property suites (tests/properties*.rs) can fail their wall-clock
+  # health check on a busy build machine. Upstream CI runs them.
+  cargoTestFlags = [
+    "--lib"
+    "--bins"
+    "--test=integration"
+    "--test=coverage_contract"
+  ];
 
+  # jj-hunk-tool runs `git apply` from PATH
   nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
   postFixup = old.postFixup or "" + ''
     wrapProgram $out/bin/jj-hunk-tool --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.git ]}
