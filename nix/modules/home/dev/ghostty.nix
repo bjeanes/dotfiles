@@ -1,9 +1,13 @@
-{ pkgs, ... }:
 {
-  # Darwin hosts enable this by default (modules/darwin/terminals). Linux
-  # workstations opt in from their own home config.
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+{
   config = {
     programs.ghostty = {
+      enable = lib.mkDefault config.workstation.enable;
       # ghostty-bin repackages the official signed .app; building from source
       # on darwin doesn't work (https://github.com/nix-community/home-manager/issues/6295)
       package = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;

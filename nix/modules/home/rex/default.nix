@@ -1,7 +1,7 @@
 {
+  config,
   flake,
   lib,
-  pkgs,
   osConfig ? null,
   ...
 }:
@@ -32,7 +32,7 @@ let
 in
 {
   programs.rex = {
-    enable = lib.mkDefault pkgs.stdenv.hostPlatform.isDarwin;
+    enable = lib.mkDefault config.workstation.enable;
     config = lib.concatLines (
       lib.mapAttrsToList (label: endpoint: ''rex.host{ label = "${label}", endpoint = "${endpoint}" }'') (
         linuxHosts // macHosts

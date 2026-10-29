@@ -2,7 +2,8 @@
 {
   imports = [ flake.homeModules.default ];
 
-  # Ghostty is opt-in per machine (see nix/modules/home/dev/ghostty.nix).
+  # Only the darwin build of this config is a workstation. Both should have
+  # Ghostty, though.
   programs.ghostty.enable = true;
 
   home.stateVersion = "24.05";

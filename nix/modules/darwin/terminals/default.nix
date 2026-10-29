@@ -1,10 +1,6 @@
-{ lib, ... }:
 {
   config = {
     home-manager.sharedModules = [
-      {
-        programs.ghostty.enable = lib.mkDefault true;
-      }
       (
         { pkgs, ... }:
         {
