@@ -561,6 +561,20 @@ most of the drift dates from the outage".
 > This doesn't retry within a shard. A shard is small enough to re-run in full,
 > and resuming part-way would need state we don't otherwise keep.
 
+### A bare literal
+
+This example is invented.
+
+> Set REVIEW_TIMEOUT in config/review.yml to 30s and restart the worker with
+> --force.
+
+> Set `REVIEW_TIMEOUT` in `config/review.yml` to `30s` and restart the worker
+> with `--force`.
+
+Changing a character in any of those values would break something, including
+the unit on `30s`. A word like "worker" stays bare, because nobody would
+type it as a value.
+
 ### Retelling the call stack
 
 This pair is a whole commit message, since the problem is in its shape more

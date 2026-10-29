@@ -54,6 +54,11 @@ Whatever you do write must stand on its own:
   that already sits beside the code under test.
 - Since comments are prose written on my behalf, the Claude-isms in
   `writing.md` apply to them too.
+- Mark literals the way this project's comments already do. Some projects use
+  `{term}` or `@term@`, which their doc generator may parse. A convention common
+  to the language doesn't count unless this project's comments observe it.
+  Where the project hasn't established one, use backticks, as `writing.md`
+  says.
 
 For example, this was drafted first:
 

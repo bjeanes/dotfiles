@@ -39,6 +39,10 @@ anything that changes the repo.
   "we" for the team's past decisions, any history I've given used, certainty
   stated precisely, people named, what's left pointed at, and
   Australian/British spelling.
+- Literals left bare where a typo would cause an error or change behaviour,
+  such as file names, env var names, config keys and values, flags and
+  identifiers. In code comments, check them against the project's own
+  convention for marking literals before asking for backticks.
 - For a commit message, whether it retells the mechanism step by step where
   one step would let the reader predict the fix.
 - The conventions of the register, such as the commit summary format.
