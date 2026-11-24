@@ -12,10 +12,11 @@ fi
 seen="${TMPDIR:-/tmp}/claude-writing-review/$session"
 mkdir -p "$seen"
 mark="$seen/$(sha256sum <<<"$command" | cut -d' ' -f1)"
-if [[ -e $mark ]]; then
+# When the command contains `$()`, every copy of this hook fires in parallel.
+# Since `mkdir` fails once the mark exists, only the first copy denies it.
+if ! mkdir "$mark" 2>/dev/null; then
   exit 0
 fi
-touch "$mark"
 
 if grep -q '\bgh\b' <<<"$command" || (($(wc -l <<<"$command") > 5)); then
   check="Ask the writing-reviewer agent to check it, and say which register it is in. For a commit, also ask it to check the code comments that the revision adds. It sees only the text, so weigh its findings against what you know of the work and decide the wording yourself."

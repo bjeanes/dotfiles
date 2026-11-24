@@ -4,11 +4,16 @@ tool_use=$(jq -r '.tool_use_id' <<<"$input")
 cd "$(jq -r '.cwd' <<<"$input")"
 
 state="${TMPDIR:-/tmp}/claude-commit-wrap/$session/$tool_use"
-if [[ ! -e $state ]]; then
+
+# Claude Code fires every copy of this hook in parallel when the command
+# contains `$()`, as it then matches every `if`. Only the copy whose rename
+# succeeds may rewrite messages.
+claimed="$state.$$"
+if ! mv "$state" "$claimed" 2>/dev/null; then
   exit 0
 fi
-read -r vcs before <"$state"
-rm -f "$state"
+read -r vcs before <"$claimed"
+rm -f "$claimed"
 
 case $vcs in
   jj)
