@@ -6,6 +6,7 @@ pin = ["util", "exec", "--", "jj-pin"]
 restack = ["rebase", "--onto", "trunk()", "--source", "roots(trunk()..) & mutable()", "--simplify-parents", "--skip-emptied"]
 stack = ["rebase", "--after", "trunk()", "--before", "closest_merge(@)", "--revisions"]
 stage = ["stack", "closest_merge(@)+:: ~ empty()"]
+wrap = ["util", "exec", "--", "commit-wrap", "jj"]
 
 [git]
 private-commits = "private()"
