@@ -4,6 +4,7 @@
   inputs,
   lib,
   osConfig,
+  perSystem,
   pkgs,
   ...
 }:
@@ -95,6 +96,25 @@ let
     text = builtins.readFile ./hooks/comment-review.sh;
   };
 
+  commitWrapBefore = pkgs.writeShellApplication {
+    name = "commit-wrap-before";
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+    ];
+    text = builtins.readFile ./hooks/commit-wrap-before.sh;
+  };
+
+  commitWrapAfter = pkgs.writeShellApplication {
+    name = "commit-wrap-after";
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+      perSystem.self.commit-wrap
+    ];
+    text = builtins.readFile ./hooks/commit-wrap-after.sh;
+  };
+
   # A hook's `if` holds a single permission rule, so each command needs its own
   writingCommands = [
     "jj describe"
@@ -108,6 +128,26 @@ let
     "gh pr review"
     "gh api"
   ];
+
+  # `jj squash` is here because it can combine two descriptions
+  wrapCommands = [
+    "jj describe"
+    "jj desc"
+    "jj commit"
+    "jj split"
+    "jj new"
+    "jj squash"
+    "jj hunk"
+    "git commit"
+  ];
+
+  wrapHooks =
+    script:
+    map (command: {
+      type = "command";
+      "if" = "Bash(${command} *)";
+      command = lib.getExe script;
+    }) wrapCommands;
 in
 {
   home.packages = [ inputs.revdiff.packages.${pkgs.stdenv.hostPlatform.system}.default ];
@@ -172,11 +212,19 @@ in
           command = lib.getExe writingReview;
         }) writingCommands;
       }
+      {
+        matcher = "Bash";
+        hooks = wrapHooks commitWrapBefore;
+      }
     ];
 
     # After the edit, since fixing a comment is just another edit. Declaring
     # PostToolUse likewise replaces a list added to settings.json by hand.
     settings.hooks.PostToolUse = [
+      {
+        matcher = "Bash";
+        hooks = wrapHooks commitWrapAfter;
+      }
       {
         matcher = "Edit|MultiEdit|Write";
         hooks = [
