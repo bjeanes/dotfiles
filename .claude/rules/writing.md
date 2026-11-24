@@ -87,6 +87,15 @@ which method calls which reads like a debugger session. Leave that to the code,
 or link the lines. If I considered an alternative, give it a sentence where the
 fix is described instead of a paragraph of its own.
 
+Don't wrap a commit message by hand. Writing each paragraph or bullet on one
+line is fine. After `jj describe`, `jj commit`, `jj split`, `jj new`,
+`jj squash`, `jj hunk` or `git commit` runs from the session's working
+directory, a hook refills the messages it set to 72 columns with
+`commit-wrap`. Otherwise, pipe the message through `commit-wrap` before
+setting it. If a nested list follows a blank line, indent it 2 columns past
+its parent bullet. At 4, `commit-wrap` treats it as code and leaves it
+unwrapped.
+
 **PR descriptions.** These are close to the eventual merge commit body. When a
 reviewer needs to act on something I add a `> [!NOTE]` or a short section. A
 little emoji is fine in moderation.
