@@ -313,6 +313,15 @@ in
             "jj-hunk-tool"
           ];
 
+          # Rewrap descriptions to 72 columns, leaving indented code as written
+          wrap = [
+            "util"
+            "exec"
+            "--"
+            "commit-wrap"
+            "jj"
+          ];
+
           # https://jj-vcs.github.io/jj/latest/FAQ/#can-i-monitor-how-jj-log-evolves
           #
           # Since hwatch can only refresh on a timer, it polls a saved copy of
@@ -441,6 +450,7 @@ in
     home.packages = with pkgs; [
       gg-jj
       perSystem.self.jj-hunk-tool
+      perSystem.self.commit-wrap
     ];
 
     # The skills jj-hunk-tool ships with. Where they say to commit, the
