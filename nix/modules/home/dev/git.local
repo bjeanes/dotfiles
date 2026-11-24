@@ -1,0 +1,7 @@
+# Example
+# [includeIf "gitdir:~/Code/AcmeCorp/"]
+#   path = ~/.config/git/acme-corp
+#
+# ~/.config/git/acme-corp:
+# [user]
+#   email = bo@acme.corp

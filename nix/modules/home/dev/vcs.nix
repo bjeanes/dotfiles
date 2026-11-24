@@ -123,6 +123,9 @@ in
 
       signing.format = "ssh";
 
+      # Seeded by `home.activation.local-git`, then left to edit by hand
+      includes = [ { path = "${config.xdg.configHome}/git/local"; } ];
+
       ignores = [
         "*.swp"
         ".DS_Store"
@@ -168,6 +171,14 @@ in
       if [ ! -f "$local_config_file" ]; then
         cp ${./jj.local.toml} "$local_config_file"
         chmod 755 "$local_config_file"
+      fi
+    '';
+
+    home.activation.local-git = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      local_config_file="${config.xdg.configHome}/git/local"
+      if [ ! -f "$local_config_file" ]; then
+        cp ${./git.local} "$local_config_file"
+        chmod 644 "$local_config_file"
       fi
     '';
 
