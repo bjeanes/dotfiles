@@ -243,7 +243,7 @@ in
 
         remotes.origin.auto-track-bookmarks = "bjeanes/*";
 
-        revsets.git-sign-on-push = true;
+        revsets.git-sign-on-push = "~signed() & mine()";
 
         # See `private()` revset alias
         git.private-commits = "private()";
