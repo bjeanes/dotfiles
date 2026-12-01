@@ -128,9 +128,10 @@ in
         ".DS_Store"
         "*.log"
         # Local-only overrides, e.g. Claude Code's CLAUDE.local.md and
-        # .claude/settings.local.json
-        "*.local.md"
-        "*.local.json"
+        # .claude/settings.local.json, or sbx's sbxenv.local.yaml
+        "*.local.*"
+        # Templates for them, such as sbxenv.local.yaml.example, are committed
+        "!*.local.*.example"
       ];
     };
 
