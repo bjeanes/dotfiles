@@ -37,10 +37,22 @@ in
           allHosts = naturalSort (
             concatLists (mapAttrsToList (name: { hostnames, ... }: [ name ] ++ hostnames) myHosts)
           );
+
+          managedHosts = naturalSort (
+            concatLists (
+              mapAttrsToList (
+                name: host: [ name ] ++ host.aliases or [ ] ++ [ "${name}.${tailnet}" ] ++ host.addresses or [ ]
+              ) (filterAttrs (_: host: host ? hostKey || host ? ageHostKey) flake.lib.hosts)
+            )
+          );
         in
         {
           ${concatStringsSep " " allHosts} = {
             ForwardAgent = true;
+          };
+          # Appliances like the NAS run an OpenSSH older than both hybrids
+          ${concatStringsSep " " managedHosts} = {
+            KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512";
           };
         }
         // concatMapAttrs (
