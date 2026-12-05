@@ -62,7 +62,7 @@ in
                 autoUpdate = "registry";
                 podmanArgs = [ "--hostuser=${cfg.user}" ];
                 volumes = [
-                  "${cfg.configDir}:/space"
+                  "${cfg.configDir}:/data"
                 ];
                 environments = {
                   TZ = cfg.timeZone;
@@ -109,7 +109,7 @@ in
           # app. Needs `drive:share` on this node in the tailnet policy file,
           # plus a `tailscale.com/cap/drive` grant for whoever mounts it.
           inherit (cfg) user group;
-          drive.space = cfg.configDir;
+          drive.space = "${cfg.configDir}/spaces/notes";
         })
 
       ]
