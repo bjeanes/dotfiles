@@ -7,11 +7,13 @@ let
     {
       addresses ? [ ],
       aliases ? [ ],
+      ssh ? { },
       ...
     }:
     {
       "${lib.concatStringsSep " " ([ host ] ++ aliases ++ [ "${host}.${tailnet}" ])}" = {
         hostnames = addresses;
+        inherit ssh;
       };
     }
   ) flake.lib.hosts;
@@ -59,11 +61,13 @@ in
           host:
           {
             hostnames ? [ ],
+            ssh,
           }:
           {
             ${host} = {
               HostName = (builtins.head hostnames);
-            };
+            }
+            // ssh;
           }
         ) myHosts
       );

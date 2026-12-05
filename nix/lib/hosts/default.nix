@@ -97,6 +97,11 @@
         "hass"
         "home-assistant"
       ];
+      # The SSH add-on, not HA OS's debug-only sshd on 22222
+      ssh = {
+        User = "root";
+        Port = 2222;
+      };
       zt = "10.144.245.56";
       ts = "100.80.108.14";
       lan = "10.10.10.50";
