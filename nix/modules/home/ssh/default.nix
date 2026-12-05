@@ -1,5 +1,7 @@
 { flake, lib, ... }:
 let
+  tailnet = "griffin-climb.ts.net";
+
   myHosts = lib.concatMapAttrs (
     host:
     {
@@ -8,7 +10,7 @@ let
       ...
     }:
     {
-      "${lib.concatStringsSep " " ([ host ] ++ aliases)}" = {
+      "${lib.concatStringsSep " " ([ host ] ++ aliases ++ [ "${host}.${tailnet}" ])}" = {
         hostnames = addresses;
       };
     }
