@@ -419,7 +419,9 @@ in
                 pins=$(jj config get "$key" 2>/dev/null || echo 'none()')
                 for rev in "$@"; do
                   jj log --ignore-working-copy --no-graph -r "$rev" -T commit_id >/dev/null
-                  if [ "$pins" = 'none()' ]; then pins="($rev)"; else pins="$pins | ($rev)"; fi
+                  entry="present($rev)"
+                  case " | $pins | " in *" | $entry | "*) continue ;; esac
+                  if [ "$pins" = 'none()' ]; then pins="$entry"; else pins="$pins | $entry"; fi
                 done
                 jj config set --repo "$key" "$pins"
                 echo "pinned() = $pins"
