@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "silverbullet": {
+      "type": "http",
+      "url": "https://silverbullet.griffin-climb.ts.net/.mcp"
+    },
     "superlogical": {
       "type": "http",
       "url": "https://www.superlogical.com/rex/community-mcp"
