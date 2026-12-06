@@ -197,6 +197,12 @@ in
           type = "http";
           url = "https://www.superlogical.com/rex/community-mcp";
         };
+
+        # Signs in over OAuth with `/mcp`, once per machine
+        silverbullet = {
+          type = "http";
+          url = "https://silverbullet.griffin-climb.ts.net/.mcp";
+        };
       };
 
     # Rules loaded at the start of a session lose their pull as it grows, so
