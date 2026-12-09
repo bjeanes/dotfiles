@@ -88,6 +88,7 @@ in
 
             volumes."${svc}-valkeydata" = { };
             volumes."${svc}-model-cache" = { };
+            volumes."${svc}-cache" = { };
 
             containers.${valkeyName} = {
               autoStart = true;
@@ -159,6 +160,7 @@ in
                 volumes = [
                   "/etc/localtime:/etc/localtime:ro"
                   "${cfg.mediaDir}:/data"
+                  "${volumes."${svc}-cache".ref}:/cache"
                 ];
               };
               unitConfig = {
