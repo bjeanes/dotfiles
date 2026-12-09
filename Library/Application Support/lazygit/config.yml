@@ -4,11 +4,8 @@ autoFetch: false
 disableStartupPopups: true
 git:
   pagers:
-  - pager: delta 
-      --dark --paging=never
-  - externalDiffCommand: 
-      difft 
-      --color=always --display=inline
+  - pager: delta --dark --paging=never
+  - externalDiffCommand: difft --color=always --display=inline
 os:
   editPreset: nvim
 update:
