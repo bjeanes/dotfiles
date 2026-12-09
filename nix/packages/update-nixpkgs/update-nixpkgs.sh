@@ -75,18 +75,25 @@ was_cached() { # attr pname
   $found
 }
 
-# Derivations with allowSubstitutes = false or preferLocalBuild, such as
-# generated config files, always build locally.
-drop_local_builds() {
+# Keeps derivations that build a fetched source, such as a release tarball.
+# Wrappers can go, because what they wrap is checked on its own. Since
+# derivations with allowSubstitutes = false or preferLocalBuild always build
+# locally, they never count either.
+keep_source_builds() {
   local drvs
   mapfile -t drvs
   ((${#drvs[@]} > 0)) || return 0
   nix derivation show "${drvs[@]}" 2>/dev/null | jq -r '
+    def store_path: if startswith("/") then . else "/nix/store/" + . end;
     (.derivations // .) | to_entries[]
-    | (.value.structuredAttrs // .value.env) as $attrs
+    | .value as $drv
+    | ($drv.structuredAttrs // ($drv.env.__json | fromjson?) // $drv.env) as $attrs
     | select(($attrs.allowSubstitutes // true) | IN(false, "") | not)
     | select(($attrs.preferLocalBuild // false) | IN(true, "1") | not)
-    | .key | if startswith("/") then . else "/nix/store/" + . end'
+    | ($drv.inputSrcs | map(store_path)) as $local
+    | select([$attrs.src, $attrs.srcs] | flatten | map(strings | split(" ")[])
+      | any(.[]; startswith("/nix/store/") and (IN($local[]) | not)))
+    | .key | store_path'
 }
 
 check() { # rev
@@ -99,7 +106,7 @@ check() { # rev
       return 1
     fi
     awk '/will be built:$/ { f = 1; next } !/^  / { f = 0 } f && /\.drv$/ { print $1 }' \
-      "$work/dry-run" | drop_local_builds | pnames >"$work/to-build"
+      "$work/dry-run" | keep_source_builds | pnames >"$work/to-build"
     while read -r pkg drv; do
       if was_cached "$attr" "$pkg"; then
         log "  ✗ $attr: $(basename "$drv" .drv | cut -c34-) isn't in cache.nixos.org"
