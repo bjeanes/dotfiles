@@ -97,24 +97,34 @@ keep_source_builds() {
 }
 
 check() { # rev
-  local attr ok=true pkg drv
+  local attr failed=0 host_ok pkg drv
   for attr in "${attrs[@]}"; do
     if ! nix build --dry-run "$attr" --override-input nixpkgs "github:NixOS/nixpkgs/$1" \
       2>"$work/dry-run" >/dev/null; then
       log "  ✗ $attr doesn't evaluate:"
       { grep 'error:' "$work/dry-run" || true; } | tail -1 | sed -E 's/^ *(error: )?/    /' >&2
-      return 1
+      ((++failed))
+      continue
     fi
     awk '/will be built:$/ { f = 1; next } !/^  / { f = 0 } f && /\.drv$/ { print $1 }' \
       "$work/dry-run" | keep_source_builds | pnames >"$work/to-build"
+    host_ok=true
     while read -r pkg drv; do
       if was_cached "$attr" "$pkg"; then
         log "  ✗ $attr: $(basename "$drv" .drv | cut -c34-) isn't in cache.nixos.org"
-        ok=false
+        host_ok=false
       fi
     done <"$work/to-build"
-    $ok || return 1
+    if $host_ok; then
+      log "  ✓ $attr"
+    else
+      ((++failed))
+    fi
   done
+  if ((failed > 0)); then
+    log "  $failed of ${#attrs[@]} hosts can't build from cache"
+    return 1
+  fi
 }
 
 for rev in "${candidates[@]}"; do
