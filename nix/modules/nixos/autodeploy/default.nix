@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     {
@@ -11,6 +16,14 @@
             branches.main.name = "main";
           }
         ];
+        # comin only updates its own profile. Without this, `system` stays on
+        # the last manual deploy, which kexec reboots then load.
+        postDeploymentCommand = pkgs.writeShellScript "comin-sync-system-profile" ''
+          target=$(readlink -e /nix/var/nix/profiles/system-profiles/comin) || exit 0
+          if [ "$(readlink -e /nix/var/nix/profiles/system)" != "$target" ]; then
+            ${config.nix.package}/bin/nix-env -p /nix/var/nix/profiles/system --set "$target"
+          fi
+        '';
       };
     }
 
