@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  perSystem,
   ...
 }:
 let
@@ -15,7 +14,7 @@ in
     enable = lib.mkEnableOption "the Rift tiling window manager";
     package = lib.mkOption {
       type = lib.types.package;
-      default = perSystem.self.rift;
+      default = pkgs.rift-wm;
     };
     settings = lib.mkOption {
       inherit (pkgs.formats.toml { }) type;
