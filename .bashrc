@@ -29,7 +29,8 @@ if [[ -r "${GHOSTTY_RESOURCES_DIR}/shell-integration/bash/ghostty.bash" ]]; then
 fi
 
 if [[ :$SHELLOPTS: =~ :(vi|emacs): ]]; then
-  eval "$(fzf --bash)"
+  source $HOME/.local/share/dotfiles/fzf/share/fzf/key-bindings.bash
+  source $HOME/.local/share/dotfiles/fzf/share/fzf/completion.bash
 fi
 
 # Generic handler to intercept `docker foo` to check if there is a `docker-foo` to call instead.
@@ -108,7 +109,7 @@ unset __HM_PROMPT_COMMAND
 
 eval "$(direnv hook bash)"
 
-if [[ $TERM != "dumb" ]]; then
+if [[ "$TERM" != "dumb" && "$TERM" != "linux" ]]; then
   eval "$(starship init bash --print-full-init)"
 fi
 

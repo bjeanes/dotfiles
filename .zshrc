@@ -76,10 +76,11 @@ HISTSIZE="10000"
 SAVEHIST="10000"
 
 HISTFILE="$HOME/.zsh_history"
-mkdir -p "$(dirname "$HISTFILE")"
+[[ -d ${HISTFILE:h} ]] || mkdir -p "${HISTFILE:h}"
 
 if [[ $options[zle] = on ]]; then
-  source <(fzf --zsh)
+  source $HOME/.local/share/dotfiles/fzf/share/fzf/key-bindings.zsh
+  source $HOME/.local/share/dotfiles/fzf/share/fzf/completion.zsh
 fi
 
 source "$HOME/.local/share/dotfiles/catppuccin-zsh-syntax-highlighting/catppuccin_macchiato-zsh-syntax-highlighting.zsh"
@@ -123,7 +124,7 @@ glab() {
   op plugin run -- glab "$@";
 }
 
-if [[ $TERM != "dumb" ]]; then
+if [[ "$TERM" != "dumb" && "$TERM" != "linux" ]]; then
   eval "$(starship init zsh)"
 fi
 
