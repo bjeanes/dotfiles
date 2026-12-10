@@ -90,7 +90,7 @@ keep_source_builds() {
     | ($drv.structuredAttrs // ($drv.env.__json | fromjson?) // $drv.env) as $attrs
     | select(($attrs.allowSubstitutes // true) | IN(false, "") | not)
     | select(($attrs.preferLocalBuild // false) | IN(true, "1") | not)
-    | ($drv.inputSrcs | map(store_path)) as $local
+    | ($drv.inputSrcs // $drv.inputs.srcs | map(store_path)) as $local
     | select([$attrs.src, $attrs.srcs] | flatten | map(strings | split(" ")[])
       | any(.[]; startswith("/nix/store/") and (IN($local[]) | not)))
     | .key | store_path'
