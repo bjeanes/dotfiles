@@ -5,6 +5,10 @@ require "open3"
 require "optparse"
 require "shellwords"
 
+# jj and git store commit messages as UTF-8, but a hook's environment may not
+# set a UTF-8 locale
+Encoding.default_external = Encoding::UTF_8
+
 class Abort < StandardError; end
 
 WIDTH = 72
