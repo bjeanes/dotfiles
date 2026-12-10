@@ -15,6 +15,6 @@
   # jj-hunk-tool runs `git apply` from PATH
   nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
   postFixup = old.postFixup or "" + ''
-    wrapProgram $out/bin/jj-hunk-tool --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.git ]}
+    wrapProgram $out/bin/jj-hunk-tool --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.gitMinimal ]}
   '';
 })
