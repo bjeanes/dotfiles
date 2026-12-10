@@ -150,6 +150,7 @@ let
 in
 pkgs.runCommand "sbx-claude-kit"
   {
+    passthru.kitName = "bjeanes-claude";
     passthru.storeRoots = [
       setup
       tools

@@ -9,7 +9,9 @@
 let
   cfg = config.sbx;
   kits = ".local/share/sbx/kits";
-  kit = perSystem.self.sbx-claude-kit;
+  # Each package's output holds its kit's folder, named by `kitName`
+  kitPackages = [ perSystem.self.sbx-claude-kit ];
+  storeRoots = lib.concatMap (kit: kit.storeRoots) kitPackages;
 
   # Mounted at the sandbox's `/nix/store`, so it must hold real files. Where
   # the filesystem supports it, the copy shares its blocks with the host
@@ -18,7 +20,7 @@ let
     mkdir $out
     while read -r path; do
       cp -a --reflink=auto "$path" $out/
-    done <${pkgs.closureInfo { rootPaths = kit.storeRoots; }}/store-paths
+    done <${pkgs.closureInfo { rootPaths = storeRoots; }}/store-paths
   '';
 
   servers = lib.getAttrs cfg.mcpServers config.programs.claude-code.mcpServers;
@@ -68,6 +70,10 @@ let
       ];
     }}
   '';
+
+  kitFolders =
+    lib.listToAttrs (map (kit: lib.nameValuePair kit.kitName "${kit}/${kit.kitName}") kitPackages)
+    // lib.optionalAttrs (mcpHosts != [ ]) { bjeanes-mcp = mcpKit; };
 in
 {
   options.sbx = {
@@ -83,23 +89,22 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    home.file."${kits}/bjeanes-claude".source = "${kit}/bjeanes-claude";
-    home.file.".local/share/sbx/store".source = store;
-    home.file."${kits}/bjeanes-mcp" = lib.mkIf (mcpHosts != [ ]) { source = mcpKit; };
-    home.file.".sbxenv.yaml".text = builtins.toJSON {
-      schemaVersion = "1";
-      kits = [
-        "${config.home.homeDirectory}/${kits}/bjeanes-claude"
-      ]
-      ++ lib.optional (mcpHosts != [ ]) "${config.home.homeDirectory}/${kits}/bjeanes-mcp";
-      additionalWorkspaces = [
-        {
-          path = "${config.home.homeDirectory}/.local/share/sbx/store";
-          target = "/nix/store";
-          readOnly = true;
-        }
-      ];
-      mcp.servers = lib.mapAttrsToList mcpServer servers;
-    };
+    home.file =
+      lib.mapAttrs' (name: source: lib.nameValuePair "${kits}/${name}" { inherit source; }) kitFolders
+      // {
+        ".local/share/sbx/store".source = store;
+        ".sbxenv.yaml".text = builtins.toJSON {
+          schemaVersion = "1";
+          kits = map (name: "${config.home.homeDirectory}/${kits}/${name}") (lib.attrNames kitFolders);
+          additionalWorkspaces = [
+            {
+              path = "${config.home.homeDirectory}/.local/share/sbx/store";
+              target = "/nix/store";
+              readOnly = true;
+            }
+          ];
+          mcp.servers = lib.mapAttrsToList mcpServer servers;
+        };
+      };
   };
 }
