@@ -1,4 +1,4 @@
-# Docker Sandboxes (`sbx`) defaults, with my Claude Code kit
+# Docker Sandboxes (`sbx`) defaults, with my Claude Code and heddle kits
 {
   config,
   lib,
@@ -10,7 +10,10 @@ let
   cfg = config.sbx;
   kits = ".local/share/sbx/kits";
   # Each package's output holds its kit's folder, named by `kitName`
-  kitPackages = [ perSystem.self.sbx-claude-kit ];
+  kitPackages = [
+    perSystem.self.sbx-claude-kit
+    perSystem.self.sbx-heddle-kit
+  ];
   storeRoots = lib.concatMap (kit: kit.storeRoots) kitPackages;
 
   # Mounted at the sandbox's `/nix/store`, so it must hold real files. Where
