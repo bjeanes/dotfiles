@@ -12,7 +12,8 @@ fi
 seen="${TMPDIR:-/tmp}/claude-writing-review/$session"
 mkdir -p "$seen"
 mark="$seen/$(sha256sum <<<"$command" | cut -d' ' -f1)"
-# When the command contains `$()`, every copy of this hook fires in parallel.
+# When the command contains `$()` or a variable, every copy of this hook fires
+# in parallel.
 # Since `mkdir` fails once the mark exists, only the first copy denies it.
 if ! mkdir "$mark" 2>/dev/null; then
   exit 0

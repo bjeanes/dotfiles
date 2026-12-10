@@ -1,19 +1,19 @@
 input=$(cat)
 session=$(jq -r '.session_id' <<<"$input")
 tool_use=$(jq -r '.tool_use_id' <<<"$input")
-cd "$(jq -r '.cwd' <<<"$input")"
-
 state="${TMPDIR:-/tmp}/claude-commit-wrap/$session/$tool_use"
 
 # Claude Code fires every copy of this hook in parallel when the command
-# contains `$()`, as it then matches every `if`. Only the copy whose rename
-# succeeds may rewrite messages.
+# contains `$()` or a variable, as it then matches every `if`. Only the copy
+# whose rename succeeds may rewrite messages.
 claimed="$state.$$"
 if ! mv "$state" "$claimed" 2>/dev/null; then
   exit 0
 fi
-read -r vcs before <"$claimed"
+read -r vcs before root <"$claimed"
 rm -f "$claimed"
+# Since the command may have changed directory, check the repo it started in
+cd "$root"
 
 case $vcs in
   jj)
