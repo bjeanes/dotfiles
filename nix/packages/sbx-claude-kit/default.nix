@@ -65,7 +65,7 @@ let
       ln -sfn ${agents} ~/.claude/agents
       touch ~/.config/jj/config.toml
       ln -sfn ${jjConfig} ~/.config/jj/conf.d/bjeanes.toml
-      ${lib.optionalString (hm.programs.claude-code.context != null) ''
+      ${lib.optionalString (hm.programs.claude-code.context != "") ''
         ln -sfn ${hm.home.file."${hm.programs.claude-code.configDir}/CLAUDE.md".source} ~/.claude/CLAUDE.md
       ''}
 
