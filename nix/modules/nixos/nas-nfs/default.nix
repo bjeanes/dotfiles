@@ -6,6 +6,7 @@
 }:
 let
   nas = flake.lib.hosts.nas.lan;
+  reachable = "nas-nfs-reachable.service";
   mountModules =
     from: at: mounts:
     (lib.mapAttrsToList (name: remote-path: {
@@ -18,6 +19,8 @@ let
           };
           what = "${from}:${remote-path}";
           where = "/mnt/nfs/${at}/${name}";
+          requires = [ reachable ];
+          after = [ reachable ];
         }
       ];
 
@@ -81,5 +84,23 @@ in
   config = {
     services.rpcbind.enable = true; # needed for NFS
     boot.supportedFilesystems.nfs = true;
+
+    # `network-online.target` can come before a route to the NAS does. The NAS
+    # can also take minutes to boot when it and this host lose power together.
+    systemd.services.nas-nfs-reachable = {
+      description = "Wait for the NAS to accept NFS connections";
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        TimeoutStartSec = 300;
+      };
+      script = ''
+        until ${pkgs.coreutils}/bin/timeout 2 ${pkgs.bash}/bin/bash -c ': >/dev/tcp/${nas}/2049' 2>/dev/null; do
+          sleep 1
+        done
+      '';
+    };
   };
 }
