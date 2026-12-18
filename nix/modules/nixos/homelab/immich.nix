@@ -187,7 +187,7 @@ in
           dataPath = "/var/lib/postgresql/data";
           settings = [ "shared_preload_libraries=vchord.so" ];
           containerConfig = {
-            shmSize = "128m";
+            shmSize = "1g";
           };
         })
 
