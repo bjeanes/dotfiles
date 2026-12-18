@@ -31,7 +31,7 @@ in
       };
 
       animalMlImage = lib.mkOption {
-        default = "ghcr.io/rtp4jc/animal-ml:0.3.0";
+        default = "ghcr.io/rtp4jc/animal-ml:0.3.1";
         type = lib.types.str;
         description = "OCI image that adds dogs and cats to ${svc}'s face detection";
       };
