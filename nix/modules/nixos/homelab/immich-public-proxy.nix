@@ -9,7 +9,7 @@
 }:
 let
   svc = "immich-public-proxy";
-  version = "4.2.0";
+  version = "4.3.0";
   cfg = config.homelab.services.${svc};
   immich = config.homelab.services.immich;
 
