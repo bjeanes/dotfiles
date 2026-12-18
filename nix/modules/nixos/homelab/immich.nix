@@ -7,7 +7,7 @@
 }:
 let
   svc = "immich";
-  version = "v3.4.1";
+  version = "v4.0.0";
 in
 {
   options.homelab.services.${svc} =
@@ -123,6 +123,7 @@ in
                   TZ = cfg.timeZone;
                   IMMICH_HOST = "127.0.0.1";
                   IMMICH_PORT = toString mlPort;
+                  MACHINE_LEARNING_MODEL_REVISION = "main";
                 };
                 volumes = [
                   "${volumes."${svc}-model-cache".ref}:/cache"
