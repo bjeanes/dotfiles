@@ -30,8 +30,7 @@ let
   '';
 in
 {
-  # Appended to agenix's default of the SSH host keys
-  age.identityPaths = lib.mkOptionDefault [ pqIdentity ];
+  age.identityPaths = [ pqIdentity ];
 
   system.activationScripts =
     if options ? environment.darwinConfig then
