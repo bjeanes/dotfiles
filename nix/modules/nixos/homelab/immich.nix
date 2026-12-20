@@ -37,9 +37,7 @@ in
       };
 
       dbImage = lib.mkOption {
-        # Has pgvecto.rs alongside VectorChord, which a database restored from
-        # Immich < 1.133 needs to migrate from one to the other
-        default = "ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0";
+        default = "ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade";
         type = lib.types.str;
         description = "OCI image for the Postgres backing ${svc}";
       };
