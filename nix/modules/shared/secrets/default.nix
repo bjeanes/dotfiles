@@ -2,7 +2,6 @@
 # cannot open, and the wg-* files are borogrove-only.
 {
   config,
-  flake,
   lib,
   options,
   pkgs,
@@ -11,13 +10,12 @@
 let
   secretsDir = ../../../../secrets;
   rules = import (secretsDir + "/agenix-rules.nix");
-  inherit (flake.lib) hosts;
 
-  # Absent from lib/hosts, or no key there => decrypts with my user key: keep all.
-  host = hosts.${lib.toLower (config.networking.hostName or "")} or null;
-  hostKey = if host == null then null else host.hostKey or host.ageHostKey or null;
+  # Hosts keep every secret until they have a recipient file
+  recipientFile = secretsDir + "/recipients/${lib.toLower (config.networking.hostName or "")}.pub";
+  recipient = if builtins.pathExists recipientFile then builtins.readFile recipientFile else null;
 
-  isRecipient = name: hostKey == null || lib.elem hostKey rules.${name}.publicKeys;
+  isRecipient = name: recipient == null || lib.elem recipient rules.${name}.publicKeys;
 
   pqIdentity = "/etc/age/host-pq.key";
   pqRecipient = "/etc/age/host-pq.pub";

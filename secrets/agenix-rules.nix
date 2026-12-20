@@ -1,15 +1,15 @@
 let
-  inherit (import ../nix/lib/hosts) hosts;
+  recipient = name: builtins.readFile ./recipients/${name}.pub;
 
-  borogrove = hosts.borogrove.hostKey;
-  brillig = hosts.brillig.hostKey;
-  tumtum = hosts.tumtum.hostKey;
-  tulgey = hosts.tulgey.hostKey;
+  borogrove = recipient "borogrove";
+  brillig = recipient "brillig";
+  tumtum = recipient "tumtum";
+  tulgey = recipient "tulgey";
 
-  bandersnatch = hosts.bandersnatch.ageHostKey;
-  jabberwocky = hosts.jabberwocky.ageHostKey;
+  bandersnatch = recipient "bandersnatch";
+  jabberwocky = recipient "jabberwocky";
 
-  bjeanes = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJykg+5TulcwmeKFYSjZmnrL5/Fo4kWmOV1fAyt41Evh";
+  bjeanes = recipient "bjeanes";
 
   users = [ bjeanes ];
   systems = [
