@@ -7,7 +7,7 @@
 }:
 let
   svc = "immich";
-  version = "v4.0.0";
+  version = "v4.0.1";
 in
 {
   options.homelab.services.${svc} =
