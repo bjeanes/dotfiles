@@ -31,35 +31,30 @@ let
     fi
   '';
 in
-lib.mkMerge [
-  # NixOS and darwin only: home-manager imports this module too
-  (lib.optionalAttrs (options ? system.activationScripts) {
-    # Appended to agenix's default of the SSH host keys
-    age.identityPaths = lib.mkOptionDefault [ pqIdentity ];
+{
+  # Appended to agenix's default of the SSH host keys
+  age.identityPaths = lib.mkOptionDefault [ pqIdentity ];
 
-    system.activationScripts =
-      if options ? environment.darwinConfig then
-        { preActivation.text = generatePqIdentity; }
-      else
-        {
-          agePqIdentity = {
-            text = generatePqIdentity;
-            deps = [ "specialfs" ];
-          };
-          agenixInstall.deps = [ "agePqIdentity" ];
+  system.activationScripts =
+    if options ? environment.darwinConfig then
+      { preActivation.text = generatePqIdentity; }
+    else
+      {
+        agePqIdentity = {
+          text = generatePqIdentity;
+          deps = [ "specialfs" ];
         };
-  })
+        agenixInstall.deps = [ "agePqIdentity" ];
+      };
 
-  {
-    age.secrets = lib.listToAttrs (
-      map (name: {
-        name = lib.removeSuffix ".age" name;
-        # Copied out on its own so the closure doesn't hold the whole flake
-        value.file = builtins.path {
-          path = secretsDir + "/${name}";
-          inherit name;
-        };
-      }) (lib.filter isRecipient (lib.attrNames rules))
-    );
-  }
-]
+  age.secrets = lib.listToAttrs (
+    map (name: {
+      name = lib.removeSuffix ".age" name;
+      # Copied out on its own so the closure doesn't hold the whole flake
+      value.file = builtins.path {
+        path = secretsDir + "/${name}";
+        inherit name;
+      };
+    }) (lib.filter isRecipient (lib.attrNames rules))
+  );
+}
