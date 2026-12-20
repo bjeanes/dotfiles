@@ -35,6 +35,19 @@ let
       ssh -t "$target" sudo nixos-rebuild "$action" --flake "path:$src#$host"
     '';
   };
+
+  # Decrypts with my age identity from 1Password. agenix runs age once per
+  # file, so the identity has to be a file that can be read more than once.
+  agenix = pkgs.writeShellApplication {
+    name = "agenix";
+    text = ''
+      identity=$(mktemp)
+      trap 'rm -f "$identity"' EXIT
+      op read --account jeanes-liu.1password.com \
+        "op://Private/fcirzsvwf7zvus3unnl5s6edsi/identity.txt" >"$identity"
+      ${inputs.agenix.packages.${system}.default}/bin/agenix -i "$identity" "$@"
+    '';
+  };
 in
 pkgs.mkShell {
   nativeBuildInputs =
@@ -45,11 +58,11 @@ pkgs.mkShell {
       shfmt
       nh
       push-local-flake
+      agenix
       uv # runs mcp-nixos for .mcp.json; nixpkgs' is broken
     ])
     ++ (with inputs; [
       self.packages.${system}.nvim
       self.packages.${system}.update-nixpkgs
-      agenix.packages.${system}.default
     ]);
 }
