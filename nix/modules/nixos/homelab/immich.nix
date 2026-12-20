@@ -37,7 +37,7 @@ in
       };
 
       dbImage = lib.mkOption {
-        default = "ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade";
+        default = "ghcr.io/immich-app/postgres:19-vectorchord1.5.0";
         type = lib.types.str;
         description = "OCI image for the Postgres backing ${svc}";
       };
