@@ -31,7 +31,6 @@ let
       ++ (builtins.filter (a: a != null) (
         map (k: host.${k} or null) [
           "ts"
-          "zt"
           "lan"
         ]
       ))
