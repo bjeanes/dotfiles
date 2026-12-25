@@ -217,7 +217,7 @@ let
 
   kioskSession = {
     # greetd discards the session's output.
-    command = "${config.systemd.package}/bin/systemd-cat --identifier=sway ${lib.getExe pkgs.sway} --debug --config ${swayConfig}";
+    command = "${config.systemd.package}/bin/systemd-cat --identifier=sway ${lib.getExe pkgs.sway} --verbose --config ${swayConfig}";
     user = "tablet";
   };
 in
