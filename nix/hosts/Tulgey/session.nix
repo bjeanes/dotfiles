@@ -48,6 +48,23 @@ let
 
   waydroid = lib.getExe config.virtualisation.waydroid.package;
 
+  connectToAndroid = pkgs.writeShellApplication {
+    name = "connect-to-android";
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.socat
+    ];
+    # `waydroid status` finds Android's address the same way.
+    text = ''
+      android_ip=$(awk '{ print $3; exit }' /var/lib/misc/dnsmasq.waydroid0.leases)
+      exec socat STDIO "TCP:$android_ip:$1"
+    '';
+  };
+  kioskSatellitePorts = [
+    2324 # admin page
+    6053 # ESPHome API
+  ];
+
   # Only used for the first install. Kiosk Satellite updates itself after that,
   # so bumping this won't upgrade it.
   kioskSatelliteApk = pkgs.fetchurl {
@@ -168,6 +185,19 @@ in
         RestartSec = "1min";
       };
     };
+
+    systemd.services."waydroid-forward@" = {
+      description = "Forward port %i to Waydroid's Android";
+      serviceConfig = {
+        ExecStart = "${lib.getExe pkgs.socat} TCP-LISTEN:%i,fork,reuseaddr \"EXEC:${lib.getExe connectToAndroid} %i\"";
+        DynamicUser = true;
+        Restart = "always";
+      };
+    };
+    systemd.targets.multi-user.wants = lib.mkIf (cfg.kiosk == "waydroid") (
+      map (port: "waydroid-forward@${toString port}.service") kioskSatellitePorts
+    );
+    networking.firewall.allowedTCPPorts = lib.mkIf (cfg.kiosk == "waydroid") kioskSatellitePorts;
 
     systemd.services.greetd.restartIfChanged = lib.mkIf (!cfg.interactive) (lib.mkForce true);
 
