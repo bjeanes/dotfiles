@@ -76,7 +76,7 @@ in
   "bookorbit-setup-bootstrap-token.age".publicKeys = all;
   "bookorbit-book-request-encryption-key.age".publicKeys = all;
 
-  "touchkio-mqtt-password.age".publicKeys = [
+  "tulgey-mqtt-password.age".publicKeys = [
     bjeanes
     tulgey
   ];

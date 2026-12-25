@@ -36,7 +36,7 @@ let
         --web-url=${cfg.dashboardUrl} \
         --mqtt-url=mqtt://${mqttHost}:1883 \
         --mqtt-user=tablet \
-        --mqtt-password-file=${config.age.secrets."touchkio-mqtt-password".path} \
+        --mqtt-password-file=${config.age.secrets."tulgey-mqtt-password".path} \
         --web-zoom=1
     '';
 
@@ -220,7 +220,7 @@ in
     };
 
     # Read in-process by touchkio, so it never reaches argv or a disk copy.
-    age.secrets."touchkio-mqtt-password".owner = "tablet";
+    age.secrets."tulgey-mqtt-password".owner = "tablet";
 
     # touchkio writes brightness with plain `tee` only if it can already write
     # the file; otherwise it wants sudo or ddcutil.
