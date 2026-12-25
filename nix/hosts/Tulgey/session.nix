@@ -1,4 +1,5 @@
-# Kiosk (sway + Chromium) or an interactive GNOME desktop, per `panel.interactive`.
+# Kiosk (sway + touchkio or Waydroid) or an interactive GNOME desktop, per
+# `panel.interactive` and `panel.kiosk`.
 {
   config,
   lib,
@@ -22,17 +23,28 @@ let
     # did not make, so its MQTT display entity follows the button.
     bindsym XF86PowerOff exec ${lib.getExe pkgs.wlopm} --toggle '*'
 
-    # squeekboard only self-selects dark under Phosh; GTK_THEME picks the
-    # dark stylesheet it already ships. Read once at startup.
-    exec env GTK_THEME=Adwaita:dark ${lib.getExe pkgs.squeekboard}
-
-    exec ${lib.getExe perSystem.self.touchkio} \
-      --web-url=${cfg.dashboardUrl} \
-      --mqtt-url=mqtt://${mqttHost}:1883 \
-      --mqtt-user=tablet \
-      --mqtt-password-file=${config.age.secrets."touchkio-mqtt-password".path} \
-      --web-zoom=1
+    ${kioskExec.${cfg.kiosk}}
   '';
+
+  kioskExec = {
+    touchkio = ''
+      # squeekboard only self-selects dark under Phosh; GTK_THEME picks the
+      # dark stylesheet it already ships. Read once at startup.
+      exec env GTK_THEME=Adwaita:dark ${lib.getExe pkgs.squeekboard}
+
+      exec ${lib.getExe perSystem.self.touchkio} \
+        --web-url=${cfg.dashboardUrl} \
+        --mqtt-url=mqtt://${mqttHost}:1883 \
+        --mqtt-user=tablet \
+        --mqtt-password-file=${config.age.secrets."touchkio-mqtt-password".path} \
+        --web-zoom=1
+    '';
+
+    # No squeekboard; Android brings its own keyboard.
+    waydroid = ''
+      exec ${lib.getExe config.virtualisation.waydroid.package} show-full-ui
+    '';
+  };
 
   kioskSession = {
     # greetd discards the session's output.
@@ -45,6 +57,15 @@ in
     dashboardUrl = lib.mkOption {
       type = lib.types.str;
       description = "URL the kiosk session opens on.";
+    };
+
+    kiosk = lib.mkOption {
+      type = lib.types.enum [
+        "touchkio"
+        "waydroid"
+      ];
+      default = "touchkio";
+      description = "What the kiosk session runs. Waydroid's Android image is fetched by hand with `waydroid init`.";
     };
 
     interactive = lib.mkEnableOption ''
@@ -85,6 +106,8 @@ in
     services.udev.extraRules = ''
       ACTION=="add", SUBSYSTEM=="backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/brightness"
     '';
+
+    virtualisation.waydroid.enable = cfg.kiosk == "waydroid";
 
     systemd.services.greetd.restartIfChanged = lib.mkIf (!cfg.interactive) (lib.mkForce true);
 
