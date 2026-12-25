@@ -48,6 +48,23 @@ let
 
   waydroid = lib.getExe config.virtualisation.waydroid.package;
 
+  androidProperties = {
+    "persist.sys.timezone" = config.time.timeZone;
+  };
+
+  # `waydroid upgrade` is what rebuilds Android's props from `waydroid.cfg`.
+  applyAndroidProperties = pkgs.writeShellApplication {
+    name = "waydroid-apply-properties";
+    runtimeInputs = [ pkgs.crudini ];
+    text = ''
+      ${lib.concatMapAttrsStringSep "\n" (
+        name: value:
+        "crudini --set /var/lib/waydroid/waydroid.cfg properties ${name} ${lib.escapeShellArg value}"
+      ) androidProperties}
+      ${waydroid} upgrade --offline
+    '';
+  };
+
   connectToAndroid = pkgs.writeShellApplication {
     name = "connect-to-android";
     runtimeInputs = [
@@ -180,9 +197,26 @@ in
       serviceConfig = {
         # The download is about 1 GB; `exec` keeps a deploy from waiting on it.
         Type = "exec";
-        ExecStart = "${waydroid} init";
+        ExecStart = pkgs.writeShellScript "waydroid-init" ''
+          set -e
+          ${waydroid} init
+          ${lib.getExe applyAndroidProperties}
+        '';
         Restart = "on-failure";
         RestartSec = "1min";
+      };
+    };
+
+    systemd.services.waydroid-properties = lib.mkIf (cfg.kiosk == "waydroid") {
+      description = "Apply Tulgey's Android properties to Waydroid";
+      wantedBy = [ "waydroid-container.service" ];
+      before = [ "waydroid-container.service" ];
+      # Until `waydroid init` has created the rootfs, `waydroid-init` applies the
+      # properties itself.
+      unitConfig.ConditionPathIsDirectory = "/var/lib/waydroid/rootfs";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe applyAndroidProperties;
       };
     };
 
