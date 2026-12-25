@@ -77,6 +77,54 @@ let
       exec socat STDIO "TCP:$android_ip:$1"
     '';
   };
+  lightSensorDiscovery = builtins.toJSON {
+    name = "Illuminance";
+    unique_id = "tulgey_illuminance";
+    state_topic = "tulgey/illuminance";
+    device_class = "illuminance";
+    unit_of_measurement = "lx";
+    state_class = "measurement";
+    expire_after = 90; # three missed reports
+    device = {
+      identifiers = [ "tulgey" ];
+      name = "Tulgey";
+    };
+  };
+
+  # Kiosk Satellite can't see the sensor from inside Waydroid, but its adaptive
+  # brightness can follow a Home Assistant entity.
+  publishLightSensor = pkgs.writeShellApplication {
+    name = "tulgey-publish-light-sensor";
+    runtimeInputs = [
+      pkgs.gnugrep
+      pkgs.mosquitto
+    ];
+    text = ''
+      sensor=$(dirname "$(grep -lx cros-ec-light /sys/bus/iio/devices/*/name)")
+
+      options=$RUNTIME_DIRECTORY/mosquitto_pub
+      (
+        umask 077
+        printf -- '-h ${mqttHost}\n-u tablet\n-P %s\n' "$(<"$CREDENTIALS_DIRECTORY/mqtt-password")" >"$options"
+      )
+
+      mosquitto_pub -o "$options" -r -t homeassistant/sensor/tulgey/illuminance/config \
+        -m ${lib.escapeShellArg lightSensorDiscovery}
+
+      # Report at least every 30s, sooner on a change of more than 5%.
+      last="" last_at=0
+      while :; do
+        lux=$(<"$sensor/in_illuminance_input")
+        lux=''${lux%.*}
+        if [ -z "$last" ] || ((EPOCHSECONDS - last_at >= 30 || (lux - last) * 20 > last || (last - lux) * 20 > last)); then
+          echo "$lux"
+          last=$lux last_at=$EPOCHSECONDS
+        fi
+        sleep 2
+      done | mosquitto_pub -o "$options" -t tulgey/illuminance -l
+    '';
+  };
+
   kioskSatellitePorts = [
     2324 # admin page
     6053 # ESPHome API
@@ -285,6 +333,22 @@ in
       map (port: "waydroid-forward@${toString port}.service") kioskSatellitePorts
     );
     networking.firewall.allowedTCPPorts = lib.mkIf (cfg.kiosk == "waydroid") kioskSatellitePorts;
+
+    systemd.services.tulgey-light-sensor = lib.mkIf (cfg.kiosk == "waydroid") {
+      description = "Publish Tulgey's ambient light sensor to Home Assistant";
+      wantedBy = [ "multi-user.target" ];
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      serviceConfig = {
+        ExecStart = lib.getExe publishLightSensor;
+        DynamicUser = true;
+        LoadCredential = "mqtt-password:${config.age.secrets."tulgey-mqtt-password".path}";
+        RuntimeDirectory = "tulgey-light-sensor";
+        RuntimeDirectoryMode = "0700";
+        Restart = "always";
+        RestartSec = "10s";
+      };
+    };
 
     systemd.services.waydroid-mirror-display = lib.mkIf (cfg.kiosk == "waydroid") {
       description = "Mirror Android's screen state and brightness onto the panel";
