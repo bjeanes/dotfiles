@@ -42,7 +42,41 @@ let
 
     # No squeekboard; Android brings its own keyboard.
     waydroid = ''
-      exec ${lib.getExe config.virtualisation.waydroid.package} show-full-ui
+      exec ${lib.getExe waydroidKiosk}
+    '';
+  };
+
+  waydroid = lib.getExe config.virtualisation.waydroid.package;
+
+  # Only used for the first install. Kiosk Satellite updates itself after that,
+  # so bumping this won't upgrade it.
+  kioskSatelliteApk = pkgs.fetchurl {
+    url = "https://github.com/jxlarrea/kiosk-satellite/releases/download/2026.12.36/kiosk-satellite-2026.12.36.x86_64.apk";
+    hash = "sha256-Erc0uIc//4Fmzu5zGo/9PjnIHPb373qrJsRhr2k0CcI=";
+  };
+
+  waydroidKiosk = pkgs.writeShellApplication {
+    name = "waydroid-kiosk";
+    runtimeInputs = [
+      pkgs.gnugrep
+      config.systemd.package
+    ];
+    text = ''
+      until [ -d /var/lib/waydroid/rootfs ] && ! systemctl is-active --quiet waydroid-init.service; do
+        sleep 5
+      done
+
+      # Starts the session itself if one isn't running, then blocks.
+      ${waydroid} show-full-ui &
+
+      until [ "$(${waydroid} prop get sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done
+      apps=$(${waydroid} app list)
+      if ! grep -qx 'packageName: me.jxl.kiosk_satellite' <<<"$apps"; then
+        ${waydroid} app install ${kioskSatelliteApk}
+        ${waydroid} app launch me.jxl.kiosk_satellite
+      fi
+
+      wait
     '';
   };
 
@@ -108,6 +142,22 @@ in
     '';
 
     virtualisation.waydroid.enable = cfg.kiosk == "waydroid";
+
+    systemd.services.waydroid-init = lib.mkIf (cfg.kiosk == "waydroid") {
+      description = "Fetch Waydroid's Android image";
+      wantedBy = [ "multi-user.target" ];
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      # `waydroid init` creates rootfs once the image is in place.
+      unitConfig.ConditionPathIsDirectory = "!/var/lib/waydroid/rootfs";
+      serviceConfig = {
+        # The download is about 1 GB; `exec` keeps a deploy from waiting on it.
+        Type = "exec";
+        ExecStart = "${waydroid} init";
+        Restart = "on-failure";
+        RestartSec = "1min";
+      };
+    };
 
     systemd.services.greetd.restartIfChanged = lib.mkIf (!cfg.interactive) (lib.mkForce true);
 
