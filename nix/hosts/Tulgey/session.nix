@@ -82,6 +82,59 @@ let
     6053 # ESPHome API
   ];
 
+  # Runs inside Android. `dumpsys display` would be more thorough, but it holds
+  # the display service's lock for up to a second.
+  androidDisplayPoll = pkgs.writeText "android-display-poll" ''
+    while :; do
+      wakefulness=$(dumpsys power | grep -o 'mWakefulness=[A-Za-z]*')
+      echo "''${wakefulness#*=} $(settings get system screen_brightness)"
+      sleep 1
+    done
+  '';
+
+  # When Android sleeps, Waydroid only paints its window black. It doesn't pass
+  # Android's brightness through either.
+  mirrorAndroidDisplay = pkgs.writeShellApplication {
+    name = "waydroid-mirror-display";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gawk
+      pkgs.util-linux
+      pkgs.wlopm
+    ];
+    text = ''
+      backlight=$(echo /sys/class/backlight/*)
+      max_level=$(<"$backlight/max_brightness")
+
+      set_panel_power() {
+        local runtime wayland
+        runtime=/run/user/$(id -u tablet)
+        wayland=$(find "$runtime" -maxdepth 1 -type s -name 'wayland-*' -printf '%f\n' | head -n 1)
+        runuser -u tablet -- env XDG_RUNTIME_DIR="$runtime" WAYLAND_DISPLAY="$wayland" wlopm "--$1" '*'
+      }
+
+      # Act only on changes, so that a power-button toggle isn't undone until
+      # Android's state next changes.
+      power="" level=""
+      while read -r wakefulness brightness; do
+        if [ "$wakefulness" = Awake ]; then new_power=on; else new_power=off; fi
+        if [ "$new_power" != "$power" ]; then
+          set_panel_power "$new_power"
+          power=$new_power
+        fi
+
+        if [[ $brightness =~ ^[0-9]+$ ]]; then
+          new_level=$(awk -v b="$brightness" -v max="$max_level" 'BEGIN { printf "%d", b / 255 * max + 0.5 }')
+          if [ "$new_level" != "$level" ]; then
+            echo "$new_level" >"$backlight/brightness"
+            level=$new_level
+          fi
+        fi
+      done < <(${waydroid} shell -- sh -c "$(<${androidDisplayPoll})")
+    '';
+  };
+
   # Only used for the first install. Kiosk Satellite updates itself after that,
   # so bumping this won't upgrade it.
   kioskSatelliteApk = pkgs.fetchurl {
@@ -232,6 +285,18 @@ in
       map (port: "waydroid-forward@${toString port}.service") kioskSatellitePorts
     );
     networking.firewall.allowedTCPPorts = lib.mkIf (cfg.kiosk == "waydroid") kioskSatellitePorts;
+
+    systemd.services.waydroid-mirror-display = lib.mkIf (cfg.kiosk == "waydroid") {
+      description = "Mirror Android's screen state and brightness onto the panel";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "waydroid-container.service" ];
+      serviceConfig = {
+        ExecStart = lib.getExe mirrorAndroidDisplay;
+        # `waydroid shell` exits whenever Android isn't running.
+        Restart = "always";
+        RestartSec = "10s";
+      };
+    };
 
     systemd.services.greetd.restartIfChanged = lib.mkIf (!cfg.interactive) (lib.mkForce true);
 
