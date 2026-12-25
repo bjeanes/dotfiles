@@ -143,6 +143,16 @@ in
 
     virtualisation.waydroid.enable = cfg.kiosk == "waydroid";
 
+    # Waydroid's NAT script prefers `iptables-legacy` whenever it exists, but
+    # this kernel is built without legacy xtables.
+    virtualisation.waydroid.package = pkgs.waydroid.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace data/scripts/waydroid-net.sh \
+          --replace-fail 'command -v iptables-legacy' 'command -v iptables' \
+          --replace-fail 'command -v ip6tables-legacy' 'command -v ip6tables'
+      '';
+    });
+
     systemd.services.waydroid-init = lib.mkIf (cfg.kiosk == "waydroid") {
       description = "Fetch Waydroid's Android image";
       wantedBy = [ "multi-user.target" ];
