@@ -28,6 +28,7 @@
   # --- The panel's own knobs, consumed by ./session.nix --------------------
   panel = {
     dashboardUrl = "http://${flake.lib.hosts.homeassistant.lan}:8123/";
+    kiosk = "waydroid";
 
     interactive = false;
   };
