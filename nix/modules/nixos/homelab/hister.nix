@@ -11,7 +11,7 @@ in
 {
   options.homelab.services.${svc} =
     flake.lib.mkHomelabServiceOptions config svc {
-      image = "ghcr.io/asciimoo/${svc}:latest";
+      image = "ghcr.io/asciimoo/nogon:latest";
       hostName = svc;
       dashboard.description = "Search your web browsing history";
     }
@@ -63,11 +63,11 @@ in
                 environments = {
                   TZ = cfg.timeZone;
 
-                  HISTER__SERVER__ADDRESS = "${myLib.listenAddressFor cfg}:${toString port}";
-                  HISTER__SERVER__BASE_URL = "https://${fqdn}";
+                  NOGON__SERVER__ADDRESS = "${myLib.listenAddressFor cfg}:${toString port}";
+                  NOGON__SERVER__BASE_URL = "https://${fqdn}";
                 }
                 // lib.optionalAttrs cfg.userHandling {
-                  HISTER__APP__USER_HANDLING = "true";
+                  NOGON__APP__USER_HANDLING = "true";
                 };
                 volumes = [
                   # `:U` has podman chown the source to whatever uid the image
