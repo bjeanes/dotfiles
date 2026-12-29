@@ -291,9 +291,14 @@ in
       # revdiff's launcher opens its overlay through tmux's socket, or through
       # `osascript` for Ghostty and iTerm2, all of which the sandbox blocks.
       # jj-review's loop runs the launcher for each change.
+      #
+      # `rex` is excluded rather than its socket allowed. With the socket
+      # allowed, any sandboxed command could `rex run` something unsandboxed
+      # and `rex capture` its output, or read any other terminal.
       excludedCommands = [
         "${revdiffLauncher}*"
         "${jjReview}/scripts/jj-review-loop.sh*"
+        "rex *"
       ];
     };
   };
