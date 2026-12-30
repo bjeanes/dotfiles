@@ -362,7 +362,7 @@ in
     })
 
     (mkArr "recyclarr" {
-      image = "ghcr.io/recyclarr/recyclarr:latest";
+      image = "ghcr.io/recyclarr/recyclarr:8";
       needsMedia = false;
       forceUser = "1000:1000";
       after = [
