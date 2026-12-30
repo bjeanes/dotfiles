@@ -124,8 +124,8 @@ ancestor. When `@` holds edits bound for different revisions in the same file,
 or in the same hunk, move them precisely with `jj hunk squash ID[:LINES]...
 --into <rev>`. `jj hunk absorb --dry-run` suggests where each hunk belongs.
 "Splitting mixed changes" below and the jj-surgeon skill cover the details.
-Afterwards, check that `jj diff -r <rev> --name-only` shows no
-`.claude/` paths. Also check that `jj op log` shows only the operations you
+Afterwards, check that `jj diff -r <rev> --name-only` shows only the paths
+you meant to move, and none of the local-only files listed below. Also check that `jj op log` shows only the operations you
 meant to run. Since I may be working in parallel, expect some operations that
 aren't yours.
 
@@ -139,16 +139,21 @@ from it should have the changes from every parallel line available to use.
 
 ## `.claude/` and `CLAUDE.md`
 
-Leave changes to `.claude/` and `CLAUDE.md` out of feature commits. Unless I
-ask otherwise, they stay uncommitted. I often keep them local-only, in a
-commit or series of their own that is one of the megamerge's parents. In some
-repos they hold notes on the domain and research I've gathered, which you
-need in scope.
+Treat `.claude/` and `CLAUDE.md` like any other files. When a change to them
+belongs to a feature, such as a skill the feature adds, commit it with that
+feature.
 
-So when your work has to live apart from my megamerge -- in a megamerge of
-your own, or a separate line because of conflicts -- make your own working
-merge that also includes the parents holding those changes, so they stay in
-effect while you work.
+Some repos are exceptions. In those, I keep `.claude/` and `CLAUDE.md`
+local-only, in a commit or series of their own that is one of the
+megamerge's parents. They often hold notes on the domain and research I've
+gathered, which you need in scope. You can recognise such a repo by that
+series, or because its own instructions say so. There, leave `.claude/` and
+`CLAUDE.md` out of feature commits.
+
+In those repos, when your work has to live apart from my megamerge -- in a
+megamerge of your own, or a separate line because of conflicts -- make your
+own working merge that also includes the parents holding those changes, so
+they stay in effect while you work.
 
 The local-only files -- `CLAUDE.local.md`, `.claude/settings.local.json` --
 are never committed at all, not even to that series. They should be ignored.
