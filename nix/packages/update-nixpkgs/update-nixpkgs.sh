@@ -96,47 +96,85 @@ keep_source_builds() {
     | .key | store_path'
 }
 
+host_of() { # attr
+  local host=${1#.#*Configurations.}
+  echo "${host%%.*}"
+}
+
+released() { # rev
+  date -d "@$(nix flake metadata --json "github:NixOS/nixpkgs/$1" 2>/dev/null | jq -r .lastModified)" +%F
+}
+
+# Sets verdict to one line describing the outcome, for the closing summary.
 check() { # rev
-  local attr failed=0 host_ok pkg drv
+  local attr host pkg drv misses names more ok=() broken=0 evaluated=0
+  : >"$work/misses"
   for attr in "${attrs[@]}"; do
+    host=$(host_of "$attr")
     if ! nix build --dry-run "$attr" --override-input nixpkgs "github:NixOS/nixpkgs/$1" \
       2>"$work/dry-run" >/dev/null; then
-      log "  ✗ $attr doesn't evaluate:"
-      { grep 'error:' "$work/dry-run" || true; } | tail -1 | sed -E 's/^ *(error: )?/    /' >&2
-      ((++failed))
+      log "  ✗ $host doesn't evaluate:"
+      { grep 'error:' "$work/dry-run" || true; } | tail -1 | sed -E 's/^ *(error: )?/      /' >&2
+      ((++broken))
       continue
     fi
+    ((++evaluated))
     awk '/will be built:$/ { f = 1; next } !/^  / { f = 0 } f && /\.drv$/ { print $1 }' \
       "$work/dry-run" | keep_source_builds | pnames >"$work/to-build"
-    host_ok=true
+    misses=$(wc -l <"$work/misses")
     while read -r pkg drv; do
       if was_cached "$attr" "$pkg"; then
-        log "  ✗ $attr: $(basename "$drv" .drv | cut -c34-) isn't in cache.nixos.org"
-        host_ok=false
+        printf '%s\t%s\n' "$(basename "$drv" .drv | cut -c34-)" "$host" >>"$work/misses"
       fi
     done <"$work/to-build"
-    if $host_ok; then
-      log "  ✓ $attr"
-    else
-      ((++failed))
-    fi
+    (($(wc -l <"$work/misses") > misses)) || ok+=("$host")
   done
-  if ((failed > 0)); then
-    log "  $failed of ${#attrs[@]} hosts can't build from cache"
+
+  ((${#ok[@]} == 0)) || log "  $(printf '✓ %s  ' "${ok[@]}" | sed 's/ *$//')"
+  if [[ -s $work/misses ]]; then
+    log "  ✗ $(cut -f1 "$work/misses" | sort -u | wc -l) packages cached at the current lock would build locally:"
+    sort "$work/misses" | awk -F'\t' -v all="$evaluated" '
+      function flush() { if (name != "") printf "      %-45s %s\n", name, (n == all && all > 1 ? "every host" : hosts) }
+      $1 != name { flush(); name = $1; hosts = $2; n = 1; next }
+      { hosts = hosts ", " $2; n++ }
+      END { flush() }' >&2
+  fi
+
+  if ((broken > 0)); then
+    verdict="✗ $broken of ${#attrs[@]} hosts don't evaluate"
     return 1
   fi
+  if [[ -s $work/misses ]]; then
+    names=$(cut -f1 "$work/misses" | sed -E 's/-[0-9].*//' | sort -u)
+    more=""
+    (($(wc -l <<<"$names") <= 4)) || more=", …"
+    verdict="✗ $(wc -l <<<"$names") would build ($(head -4 <<<"$names" | paste -sd, | sed 's/,/, /g')$more)"
+    return 1
+  fi
+  verdict="✓ every host builds from cache"
+}
+
+summary=()
+summarise() {
+  log
+  log "summary"
+  printf '  %s\n' "${summary[@]}" >&2
 }
 
 for rev in "${candidates[@]}"; do
+  date=$(released "$rev")
   log
-  log "checking $rev"
+  log "${rev:0:7}  $date"
   if check "$rev"; then
-    log "  ✓ every host builds"
+    summary+=("${rev:0:7}  $date  $verdict → locked")
+    summarise
     nix flake lock --override-input nixpkgs "github:NixOS/nixpkgs/$rev"
     exit 0
   fi
+  summary+=("${rev:0:7}  $date  $verdict")
 done
 
+summarise
 log
 log "none of the ${#candidates[@]} newest releases build on every host"
 exit 1
