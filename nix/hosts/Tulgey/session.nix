@@ -201,8 +201,12 @@ let
         sleep 5
       done
 
-      # Starts the session itself if one isn't running, then blocks.
-      ${waydroid} show-full-ui &
+      # Starts the session itself if one isn't running, then blocks until the
+      # session stops, as it does when the container restarts.
+      while :; do
+        ${waydroid} show-full-ui || true
+        sleep 5
+      done &
 
       until [ "$(${waydroid} prop get sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done
       apps=$(${waydroid} app list)
