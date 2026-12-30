@@ -171,11 +171,13 @@
                 name = "mdformat";
 
                 runtimeInputs = [
-                  pyPkgs.mdformat
-                  pyPkgs.mdformat-gfm
-                  # pyPkgs.mdformat-gfm-alerts
-                  pyPkgs.mdformat-frontmatter
-                  # pyPkgs.mdformat-obsidian
+                  (pyPkgs.python.withPackages (_: [
+                    pyPkgs.mdformat
+                    pyPkgs.mdformat-gfm
+                    # pyPkgs.mdformat-gfm-alerts
+                    pyPkgs.mdformat-frontmatter
+                    # pyPkgs.mdformat-obsidian
+                  ]))
                 ];
 
                 text = ''
