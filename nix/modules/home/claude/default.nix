@@ -1,6 +1,7 @@
 # Claude Code's global rules, plus a `claude` that picks the install and signs
 # in from agenix. Settings and CLAUDE.md stay as they are on each machine.
 {
+  config,
   inputs,
   lib,
   osConfig,
@@ -153,7 +154,7 @@ in
   home.packages = [ inputs.revdiff.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 
   programs.claude-code = {
-    enable = true;
+    enable = lib.mkDefault config.workstation.enable;
     package = claude;
     rulesDir = ./rules;
 
@@ -303,6 +304,10 @@ in
     };
   };
 
-  programs.zsh.profileExtra = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.mkAfter pathInit);
-  programs.bash.profileExtra = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.mkAfter pathInit);
+  programs.zsh.profileExtra = lib.mkIf (
+    config.programs.claude-code.enable && pkgs.stdenv.hostPlatform.isDarwin
+  ) (lib.mkAfter pathInit);
+  programs.bash.profileExtra = lib.mkIf (
+    config.programs.claude-code.enable && pkgs.stdenv.hostPlatform.isDarwin
+  ) (lib.mkAfter pathInit);
 }
