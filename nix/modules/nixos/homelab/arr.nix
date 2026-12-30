@@ -24,6 +24,9 @@ let
       description ? null,
       widget ? null,
       group ? "Library",
+      # Where the app writes its own backups, if it does; only these are
+      # copied to the NAS
+      backupSubdir ? null,
     }:
     {
       imports = lib.optional (builtins.pathExists ./arr/${name}.nix) ./arr/${name}.nix;
@@ -139,7 +142,13 @@ let
               }
             ))
             (lib.mkIf cfg.backupToNAS (
-              myLib.buildBackupScriptForDir pkgs name cfg.configDir { inherit (cfg) timeZone; }
+              if backupSubdir == null then
+                myLib.buildBackupScriptForDir pkgs name cfg.configDir { inherit (cfg) timeZone; }
+              else
+                myLib.buildBackupScriptForDir pkgs name "${cfg.configDir}/${backupSubdir}" {
+                  inherit (cfg) timeZone;
+                  delete = true;
+                }
             ))
             (myLib.mkTailscaleQuadletExposure pkgs config name (
               { inherit https podName; } // lib.optionalAttrs funnel { funnel = [ 443 ]; }
@@ -152,6 +161,7 @@ in
   imports = [
     # TV Shows
     (mkArr "sonarr" {
+      backupSubdir = "Backups/scheduled";
       description = "Finds and downloads TV episodes";
       widget = {
         type = "sonarr";
@@ -168,6 +178,7 @@ in
 
     # Movies
     (mkArr "radarr" {
+      backupSubdir = "Backups/scheduled";
       description = "Finds and downloads movies";
       widget = {
         type = "radarr";
@@ -183,6 +194,7 @@ in
     })
 
     (mkArr "radarr4k" {
+      backupSubdir = "Backups/scheduled";
       description = "Finds and downloads movies in 4K";
       widget = {
         type = "radarr";
@@ -201,6 +213,7 @@ in
 
     # Music
     (mkArr "lidarr" {
+      backupSubdir = "Backups/scheduled";
       description = "Finds and downloads music";
       widget = {
         type = "lidarr";
@@ -232,6 +245,7 @@ in
 
     # Indexer aggregation
     (mkArr "prowlarr" {
+      backupSubdir = "Backups/scheduled";
       description = "Search sources the downloaders use";
       widget = {
         type = "prowlarr";
