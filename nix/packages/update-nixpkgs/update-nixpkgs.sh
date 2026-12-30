@@ -1,7 +1,7 @@
 # Dry-runs every NixOS and nix-darwin host in this flake against each recent
 # nixos-unstable release, newest first. Locks nixpkgs to the first release
-# that every host can evaluate and fetch from cache.nixos.org. Run it from the
-# root of the flake.
+# that every host can evaluate and build without compiling anything expensive.
+# Run it from the root of the flake.
 
 shopt -s inherit_errexit
 
@@ -96,6 +96,25 @@ keep_source_builds() {
     | .key | store_path'
 }
 
+# Reads .drv store paths and prints "path cheap" or "path expensive" for each.
+# Since most builds compile something, a build counts as expensive unless we
+# recognise it as cheap. The only cheap ones we recognise are Vim plugins, which
+# copy files and generate help tags, and Python packages that look pure, which
+# copy and byte-compile their sources.
+build_costs() {
+  local drvs
+  mapfile -t drvs
+  ((${#drvs[@]} > 0)) || return 0
+  nix derivation show "${drvs[@]}" 2>/dev/null | jq -r '
+    def store_path: if startswith("/") then . else "/nix/store/" + . end;
+    def uses($inputs; re): $inputs | any(.[]; test(re));
+    (.derivations // .) | to_entries[]
+    | (.value.inputDrvs // .value.inputs.drvs | keys | map(sub("^(/nix/store/)?.{32}-"; ""))) as $inputs
+    | (uses($inputs; "^vim-gen-doc-hook")
+      or (uses($inputs; "^pypa-build-hook") and (uses($inputs; "cython|meson|cmake|cargo|maturin|pkg-config") | not))) as $cheap
+    | "\(.key | store_path) \(if $cheap then "cheap" else "expensive" end)"'
+}
+
 host_of() { # attr
   local host=${1#.#*Configurations.}
   echo "${host%%.*}"
@@ -103,6 +122,20 @@ host_of() { # attr
 
 released() { # rev
   date -d "@$(nix flake metadata --json "github:NixOS/nixpkgs/$1" 2>/dev/null | jq -r .lastModified)" +%F
+}
+
+packages() { # count
+  if (($1 == 1)); then echo "1 package"; else echo "$1 packages"; fi
+}
+
+# Reads "package\thost" lines and prints each package once with the hosts it
+# affects, or "every host" if it affects all of the hosts that evaluated.
+hosts_by_package() { # evaluated
+  sort | awk -F'\t' -v all="$1" '
+    function flush() { if (name != "") printf "      %-45s %s\n", name, (n == all && all > 1 ? "every host" : hosts) }
+    $1 != name { flush(); name = $1; hosts = $2; n = 1; next }
+    { hosts = hosts ", " $2; n++ }
+    END { flush() }' >&2
 }
 
 # Sets verdict to one line describing the outcome, for the closing summary.
@@ -121,37 +154,45 @@ check() { # rev
     ((++evaluated))
     awk '/will be built:$/ { f = 1; next } !/^  / { f = 0 } f && /\.drv$/ { print $1 }' \
       "$work/dry-run" | keep_source_builds | pnames >"$work/to-build"
-    misses=$(wc -l <"$work/misses")
+    cut -d' ' -f2 "$work/to-build" | build_costs >"$work/costs"
+    misses=$(grep -c $'\texpensive$' "$work/misses" || true)
     while read -r pkg drv; do
       if was_cached "$attr" "$pkg"; then
-        printf '%s\t%s\n' "$(basename "$drv" .drv | cut -c34-)" "$host" >>"$work/misses"
+        printf '%s\t%s\t%s\n' "$(basename "$drv" .drv | cut -c34-)" "$host" \
+          "$(awk -v d="$drv" '$1 == d { print $2 }' "$work/costs")" >>"$work/misses"
       fi
     done <"$work/to-build"
-    (($(wc -l <"$work/misses") > misses)) || ok+=("$host")
+    (($(grep -c $'\texpensive$' "$work/misses" || true) > misses)) || ok+=("$host")
   done
 
   ((${#ok[@]} == 0)) || log "  $(printf '✓ %s  ' "${ok[@]}" | sed 's/ *$//')"
-  if [[ -s $work/misses ]]; then
-    log "  ✗ $(cut -f1 "$work/misses" | sort -u | wc -l) packages cached at the current lock would build locally:"
-    sort "$work/misses" | awk -F'\t' -v all="$evaluated" '
-      function flush() { if (name != "") printf "      %-45s %s\n", name, (n == all && all > 1 ? "every host" : hosts) }
-      $1 != name { flush(); name = $1; hosts = $2; n = 1; next }
-      { hosts = hosts ", " $2; n++ }
-      END { flush() }' >&2
+  grep $'\texpensive$' "$work/misses" | cut -f1,2 >"$work/expensive" || true
+  grep $'\tcheap$' "$work/misses" | cut -f1,2 >"$work/cheap" || true
+  if [[ -s $work/expensive ]]; then
+    log "  ✗ $(packages "$(cut -f1 "$work/expensive" | sort -u | wc -l)") cached at the current lock would compile locally:"
+    hosts_by_package "$evaluated" <"$work/expensive"
+  fi
+  if [[ -s $work/cheap ]]; then
+    log "  $(cut -f1 "$work/cheap" | sort -u | wc -l) more would build locally, but they're cheap:"
+    hosts_by_package "$evaluated" <"$work/cheap"
   fi
 
   if ((broken > 0)); then
     verdict="✗ $broken of ${#attrs[@]} hosts don't evaluate"
     return 1
   fi
-  if [[ -s $work/misses ]]; then
-    names=$(cut -f1 "$work/misses" | sed -E 's/-[0-9].*//' | sort -u)
+  if [[ -s $work/expensive ]]; then
+    names=$(cut -f1 "$work/expensive" | sed -E 's/-[0-9].*//' | sort -u)
     more=""
     (($(wc -l <<<"$names") <= 4)) || more=", …"
-    verdict="✗ $(wc -l <<<"$names") would build ($(head -4 <<<"$names" | paste -sd, | sed 's/,/, /g')$more)"
+    verdict="✗ $(wc -l <<<"$names") would compile ($(head -4 <<<"$names" | paste -sd, | sed 's/,/, /g')$more)"
     return 1
   fi
-  verdict="✓ every host builds from cache"
+  if [[ -s $work/cheap ]]; then
+    verdict="✓ every host builds from cache, apart from $(cut -f1 "$work/cheap" | sort -u | wc -l) cheap packages"
+  else
+    verdict="✓ every host builds from cache"
+  fi
 }
 
 summary=()
