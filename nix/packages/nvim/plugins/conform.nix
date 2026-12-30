@@ -154,7 +154,7 @@
         };
         mdformat =
           let
-            pyPkgs = pkgs.python312Packages;
+            pyPkgs = pkgs.python3Packages;
           in
           {
             # Hard-wrap at the buffer's 'textwidth' (mdformat never breaks
