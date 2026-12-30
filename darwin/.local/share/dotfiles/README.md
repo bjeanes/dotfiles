@@ -13,28 +13,28 @@ Your package manager may have it under the same name.
 | `~/.local/share/dotfiles/catppuccin-glamour` | catppuccin-glamour 0-unstable-2025-05-02 |
 | `~/.local/share/dotfiles/catppuccin-zsh-syntax-highlighting` | catppuccin-zsh-syntax-highlighting 0-unstable-2024-07-20 |
 | `~/.local/share/dotfiles/docker-inspect-run-cmd-fmt` | https://gist.github.com/8ce9c75d518b6eb863f667442d7bc679.git |
-| `~/.local/share/dotfiles/fzf` | fzf 0.76.0 |
+| `~/.local/share/dotfiles/fzf` | fzf 0.77.0 |
 | `~/.local/share/dotfiles/rex` | rex 0.1.0-preview.16 |
 | `~/.local/share/dotfiles/tmuxplugin-catppuccin` | tmuxplugin-catppuccin 0-unstable-2026-09-21 |
-| `~/.local/share/dotfiles/vte` | vte 0.84.1 |
+| `~/.local/share/dotfiles/vte` | vte 0.84.3 |
 | `~/.local/share/dotfiles/zsh-autosuggestions` | zsh-autosuggestions 0.7.1 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/blink.cmp` | https://github.com/Saghen/blink.cmp/tree/v1.10.2 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/catppuccin-nvim` | https://github.com/catppuccin/nvim/tree/v2.0.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/claudecode.nvim` | https://github.com/coder/claudecode.nvim/tree/v0.4.0 |
-| `~/.local/share/nvim/site/pack/dotfiles/start/codecompanion.nvim` | https://github.com/olimorris/codecompanion.nvim/tree/v20.5.0 |
-| `~/.local/share/nvim/site/pack/dotfiles/start/conform.nvim` | https://github.com/stevearc/conform.nvim/tree/a4938f667f36de219b97becb363c6d2296150ef2 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/codecompanion.nvim` | https://github.com/olimorris/codecompanion.nvim/tree/v20.6.0 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/conform.nvim` | https://github.com/stevearc/conform.nvim/tree/d016443b1275c990cb7b278777e1129ee403191f |
 | `~/.local/share/nvim/site/pack/dotfiles/start/conjure` | https://github.com/Olical/conjure/tree/v4.60.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/direnv.vim` | https://github.com/direnv/direnv.vim/tree/ab2a7e08dd630060cd81d7946739ac7442a4f269 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/git-blame.nvim` | https://github.com/f-person/git-blame.nvim/tree/5c536e2d4134d064aa3f41575280bc8a2a0e03d7 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/heddle` | https://github.com/bjeanes/heddle/tree/f0927a4e2547169f85d37cbc8ed657cb2781a4e9 |
-| `~/.local/share/nvim/site/pack/dotfiles/start/mini.nvim` | https://github.com/nvim-mini/mini.nvim/tree/v0.18.0 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/mini.nvim` | https://github.com/nvim-mini/mini.nvim/tree/v0.19.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/neo-tree.nvim` | https://github.com/nvim-neo-tree/neo-tree.nvim/tree/3.42.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/nix-develop.nvim` | https://github.com/figsoda/nix-develop.nvim/tree/33f0a63ba878febcf1b078f9a4d314c0f952809a |
-| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-lspconfig` | https://github.com/neovim/nvim-lspconfig/tree/v2.13.0 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-lspconfig` | https://github.com/neovim/nvim-lspconfig/tree/v2.14.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/nvim-navic` | https://github.com/smiteshp/nvim-navic/tree/455808fd0fae06e6d70fadfd61432275db8f34ce |
 | `~/.local/share/nvim/site/pack/dotfiles/start/nvim-paredit` | https://github.com/julienvincent/nvim-paredit/tree/v1.2.0 |
-| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-treesitter` | https://github.com/nvim-treesitter/nvim-treesitter/tree/a7250f678e38943f12cd72c6d962ad564626c0aa |
-| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-treesitter-context` | https://github.com/nvim-treesitter/nvim-treesitter-context/tree/67f432e59ebddc2a65535b81750cb68e73d11e01 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-treesitter` | https://github.com/nvim-treesitter/nvim-treesitter/tree/8ba77e79d8d734ac2184bfee0aaff397d3eb7f49 |
+| `~/.local/share/nvim/site/pack/dotfiles/start/nvim-treesitter-context` | https://github.com/nvim-treesitter/nvim-treesitter-context/tree/31ec3ecf0e9b3b62d6e725e4aeba5c4d19699800 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/rainbow-delimiters.nvim` | https://gitlab.com/HiPhish/rainbow-delimiters.nvim |
 | `~/.local/share/nvim/site/pack/dotfiles/start/snacks.nvim` | https://github.com/folke/snacks.nvim/tree/v2.32.0 |
 | `~/.local/share/nvim/site/pack/dotfiles/start/vim-nix` | https://github.com/LnL7/vim-nix/tree/7235c7ce2cea530cb6b59bc3e46d4bfe917d15c8 |
@@ -48,4 +48,4 @@ Your package manager may have it under the same name.
 | `~/.zsh/plugins/cd-ls` | https://github.com/zshzoo/cd-ls/tree/02bbfa4030c4fb06b137527d1290da0e9993fb67 |
 | `~/.zsh/plugins/fzf-tab` | zsh-fzf-tab 1.3.0 |
 | `~/.zsh/plugins/zsh-autopair` | https://github.com/hlissner/zsh-autopair/tree/449a7c3d095bc8f3d78cf37b9549f8bb4c383f3d |
-| `~/.zsh/plugins/zsh-vi-mode` | zsh-vi-mode 0.13.0 |
+| `~/.zsh/plugins/zsh-vi-mode` | zsh-vi-mode 0.14.0 |
