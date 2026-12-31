@@ -45,6 +45,7 @@
   };
 
   homelab.dashboard.enable = true;
+  homelab.tunnel.id = "3f67f993-cbad-4bbb-b13e-7a08bcdd2c28";
 
   homelab.services = {
     arrs.enable = true;

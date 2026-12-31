@@ -120,4 +120,10 @@ in
     bjeanes
     borogrove
   ];
+
+  # Credentials JSON from `cloudflared tunnel create borogrove`
+  "cloudflared-borogrove.age".publicKeys = [
+    bjeanes
+    borogrove
+  ];
 }
