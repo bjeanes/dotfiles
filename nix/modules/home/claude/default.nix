@@ -180,7 +180,11 @@ in
     skills.jj-review = jjReview;
     skills.write-as-me = config.agents.skills.write-as-me;
 
-    agents.writing-reviewer = ./agents/writing-reviewer.md;
+    agents.writing-reviewer = pkgs.replaceVars config.agents.writingReviewerTemplate {
+      tools = "Read, Grep, Glob, Bash";
+      model = "inherit";
+      rules = "~/.claude/rules";
+    };
 
     # Elsewhere, the server can't read its secret and fails to start
     mcpServers =

@@ -61,6 +61,12 @@ in
       default = instructions;
       description = "The shared instructions as one file";
     };
+
+    writingReviewerTemplate = lib.mkOption {
+      type = lib.types.path;
+      default = ./templates/writing-reviewer.md;
+      description = "Template for the writing reviewer agent";
+    };
   };
 
   config.home.file =

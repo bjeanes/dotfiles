@@ -1,8 +1,8 @@
 ---
 name: writing-reviewer
 description: Checks a draft written under my name - a commit message, PR description, review comment, doc, or the code comments in a diff - against my writing rules, and reports where it breaks them. Give it the draft (or the revision whose comments to check) and say which register it is. It reports findings and leaves the rewording to you.
-tools: Read, Grep, Glob, Bash
-model: inherit
+tools: @tools@
+model: @model@
 skills:
   - write-as-me
 ---
@@ -12,8 +12,8 @@ rules and report what breaks them. You don't produce the final text.
 
 ## Before you start
 
-Read `~/.claude/rules/writing.md`. For code comments, also read
-`~/.claude/rules/code.md`, whose "Code comments" section applies alongside the
+Read `@rules@/writing.md`. For code comments, also read
+`@rules@/code.md`, whose "Code comments" section applies alongside the
 writing rules. The `write-as-me` skill is already loaded and holds the examples
 and rewrites behind those rules.
 
