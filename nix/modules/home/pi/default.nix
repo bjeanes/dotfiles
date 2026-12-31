@@ -32,6 +32,16 @@ let
     ++ map (name: config.agents.rules.${name}) (lib.attrNames config.agents.rules)
   );
 
+  hooks = config.agents.hooks;
+  piHooks = pkgs.replaceVars ./hooks.ts {
+    writingReview = lib.getExe hooks.writingReview;
+    commentReview = lib.getExe hooks.commentReview;
+    commitWrapBefore = lib.getExe hooks.commitWrapBefore;
+    commitWrapAfter = lib.getExe hooks.commitWrapAfter;
+    writingCommands = builtins.toJSON hooks.writingCommands;
+    wrapCommands = builtins.toJSON hooks.wrapCommands;
+  };
+
   revdiff = inputs.revdiff.packages.${pkgs.stdenv.hostPlatform.system}.default;
   revdiffPi = pkgs.applyPatches {
     name = "revdiff-pi-source";
@@ -73,6 +83,7 @@ in
         "npm:pi-subagents@0.91.0"
         "npm:pi-web-access@0.49.0"
       ];
+      extensions = [ "${piHooks}" ];
       skills = [
         "${perSystem.self.jj-hunk-tool}/share/skills/jj-hunk-tool/jj-surgeon"
       ];
