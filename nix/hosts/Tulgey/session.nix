@@ -221,9 +221,14 @@ let
         sleep 5
       done
 
+      # A session started under an earlier sway keeps showing the UI on that
+      # sway's display, even once it has gone.
+      ${waydroid} session stop || true
+
       # Starts the session itself if one isn't running, then blocks until the
       # session stops, as it does when the container restarts.
-      while :; do
+      sway=$PPID
+      while kill -0 "$sway" 2>/dev/null; do
         ${waydroid} show-full-ui || true
         sleep 5
       done &
