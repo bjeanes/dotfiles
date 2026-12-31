@@ -126,4 +126,11 @@ in
     bjeanes
     borogrove
   ];
+
+  # PDS_JWT_SECRET=, PDS_ADMIN_PASSWORD=,
+  # PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX= and PDS_EMAIL_SMTP_URL= lines
+  "pds-env.age".publicKeys = [
+    bjeanes
+    borogrove
+  ];
 }

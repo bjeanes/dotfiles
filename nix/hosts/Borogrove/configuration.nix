@@ -83,6 +83,7 @@
     immich.enable = true;
     immich-public-proxy.enable = true;
     wherewasi.enable = true;
+    pds.enable = true;
   };
 
   virtualisation.podman = {
