@@ -111,9 +111,10 @@ in
     skills.jj-review = jjReview;
     skills.write-as-me = config.agents.skills.write-as-me;
 
+    # Claude Code resolves `haiku` to whichever Haiku its provider offers
     agents.writing-reviewer = pkgs.replaceVars config.agents.writingReviewerTemplate {
       tools = "Read, Grep, Glob, Bash";
-      model = "inherit";
+      model = "haiku";
       rules = "~/.claude/rules";
     };
 

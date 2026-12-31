@@ -92,4 +92,12 @@ in
     allowBrowserCookies = false;
     fetchRouting.allowRemoteHostedProviders = false;
   };
+
+  home.file."${cfg.configDir}/agents/writing-reviewer.md".source =
+    pkgs.replaceVars config.agents.writingReviewerTemplate
+      {
+        tools = "read, grep, find, ls, bash";
+        model = "opencode-go/claude-haiku-5-5";
+        rules = "${config.agents.rulesDir}";
+      };
 }
