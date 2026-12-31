@@ -4,6 +4,7 @@
   inputs,
   lib,
   osConfig,
+  perSystem,
   pkgs,
   ...
 }:
@@ -25,6 +26,11 @@ let
     name: server:
     server // lib.optionalAttrs (mcpDescriptions ? ${name}) { description = mcpDescriptions.${name}; }
   ) config.agents.mcpServers;
+
+  context = pkgs.concatText "pi-context.md" (
+    [ config.agents.context ./context.md ]
+    ++ map (name: config.agents.rules.${name}) (lib.attrNames config.agents.rules)
+  );
 
   revdiff = inputs.revdiff.packages.${pkgs.stdenv.hostPlatform.system}.default;
   revdiffPi = pkgs.applyPatches {
@@ -54,7 +60,12 @@ in
 
       # revdiff's own Pi extension, patched so it can review a diff saved to a file
       packages = [ "${revdiffPi}" ];
+      skills = [
+        "${perSystem.self.jj-hunk-tool}/share/skills/jj-hunk-tool/jj-surgeon"
+      ];
     };
+
+    inherit context;
   };
 
   home.file."${cfg.configDir}/mcp.json".source = jsonFormat.generate "pi-mcp.json" {
