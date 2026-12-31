@@ -1,5 +1,5 @@
 # Claude Code's global rules, plus a `claude` that picks the install and signs
-# in from agenix. Settings and CLAUDE.md stay as they are on each machine.
+# in from agenix. Settings stay as they are on each machine.
 {
   config,
   inputs,
@@ -10,6 +10,11 @@
   ...
 }:
 let
+  claudeContext = lib.concatStrings (
+    [ (builtins.readFile config.agents.context) ]
+    ++ lib.optionals (builtins.pathExists ./context.md) [ (builtins.readFile ./context.md) ]
+  );
+
   # The newest install there is: Anthropic's own installer (it updates itself),
   # then Homebrew's, then nixpkgs' as the baseline. The token is a long-lived
   # one from `claude setup-token`, kept in agenix, so each machine needn't log
@@ -55,6 +60,13 @@ let
       exec uvx mcp-proxy@0.13.0 --transport streamablehttp
     '';
   };
+
+  claudeRulesDir = pkgs.linkFarm "claude-rules" (
+    lib.mapAttrsToList (name: path: {
+      name = "${name}.md";
+      inherit path;
+    }) (config.agents.rules // { context7 = ./rules/context7.md; })
+  );
 
   # Ahead of Homebrew's own bin, which `brew shellenv` puts first
   pathInit = ''
@@ -156,7 +168,8 @@ in
   programs.claude-code = {
     enable = lib.mkDefault config.workstation.enable;
     package = claude;
-    rulesDir = ./rules;
+    context = claudeContext;
+    rulesDir = claudeRulesDir;
 
     # Through a marketplace, since `plugins` links the plugin in as a symlink.
     # revdiff's manifest names its skills directory, which then resolves into
@@ -165,7 +178,7 @@ in
     settings.enabledPlugins."revdiff@revdiff" = true;
 
     skills.jj-review = jjReview;
-    skills.write-as-me = ./skills/write-as-me;
+    skills.write-as-me = config.agents.skills.write-as-me;
 
     agents.writing-reviewer = ./agents/writing-reviewer.md;
 
