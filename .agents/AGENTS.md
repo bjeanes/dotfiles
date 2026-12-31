@@ -295,27 +295,28 @@ under the megamerge wherever conflicts allow. Everything in flight should be
 visible together in the main working copy. For example, a web app I'm running
 from it should have the changes from every parallel line available to use.
 
-## `.claude/` and `CLAUDE.md`
+## Agent instructions and config
 
-Treat `.claude/` and `CLAUDE.md` like any other files. When a change to them
-belongs to a feature, such as a skill the feature adds, commit it with that
-feature.
+Treat agent instructions and configuration like any other files. That covers
+`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.pi/`, and each harness's
+equivalent. When a change to them belongs to a feature, such as a skill the
+feature adds, commit it with that feature.
 
-Some repos are exceptions. In those, I keep `.claude/` and `CLAUDE.md`
-local-only, in a commit or series of their own that is one of the
-megamerge's parents. They often hold notes on the domain and research I've
-gathered, which you need in scope. You can recognise such a repo by that
-series, or because its own instructions say so. There, leave `.claude/` and
-`CLAUDE.md` out of feature commits.
+Some repos are exceptions. In those, I keep these files local-only, in a
+commit or series of their own that is one of the megamerge's parents. They
+often hold notes on the domain and research I've gathered, which you need in
+scope. You can recognise such a repo by that series, or because its own
+instructions say so. There, leave them out of feature commits.
 
 In those repos, when your work has to live apart from my megamerge -- in a
 megamerge of your own, or a separate line because of conflicts -- make your
 own working merge that also includes the parents holding those changes, so
 they stay in effect while you work.
 
-The local-only files -- `CLAUDE.local.md`, `.claude/settings.local.json` --
-are never committed at all, not even to that series. They should be ignored.
-However, don't rely on that. Check they aren't in what you're committing.
+The local-only files -- `CLAUDE.local.md`, `.claude/settings.local.json`, and
+their equivalents for other harnesses -- are never committed at all, not even
+to that series. They should be ignored. However, don't rely on that. Check
+they aren't in what you're committing.
 
 ## Never publish
 
