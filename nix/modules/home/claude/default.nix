@@ -98,12 +98,23 @@ let
     wrapCommands
     ;
 
+  claudeHook = event: script: pkgs.writeShellApplication {
+    name = "${script.name}-claude";
+    runtimeInputs = with pkgs; [
+      coreutils
+      jq
+    ];
+    text = builtins.replaceStrings [ "@event@" "@hook@" ] [ event (lib.getExe script) ] (
+      builtins.readFile ./hooks/claude-hook.sh
+    );
+  };
+
   wrapHooks =
-    script:
+    event: script:
     map (command: {
       type = "command";
       "if" = "Bash(${command} *)";
-      command = lib.getExe script;
+      command = lib.getExe (claudeHook event script);
     }) wrapCommands;
 in
 {
@@ -177,12 +188,12 @@ in
         hooks = map (command: {
           type = "command";
           "if" = "Bash(${command} *)";
-          command = lib.getExe writingReview;
+          command = lib.getExe (claudeHook "pre" writingReview);
         }) writingCommands;
       }
       {
         matcher = "Bash";
-        hooks = wrapHooks commitWrapBefore;
+        hooks = wrapHooks "pre" commitWrapBefore;
       }
     ];
 
@@ -191,14 +202,14 @@ in
     settings.hooks.PostToolUse = [
       {
         matcher = "Bash";
-        hooks = wrapHooks commitWrapAfter;
+        hooks = wrapHooks "post" commitWrapAfter;
       }
       {
         matcher = "Edit|MultiEdit|Write";
         hooks = [
           {
             type = "command";
-            command = lib.getExe commentReview;
+            command = lib.getExe (claudeHook "post" commentReview);
           }
         ];
       }

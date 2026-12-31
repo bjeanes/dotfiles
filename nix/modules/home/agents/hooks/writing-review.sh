@@ -1,6 +1,6 @@
 input=$(cat)
-session=$(jq -r '.session_id' <<<"$input")
-command=$(jq -r '.tool_input.command' <<<"$input")
+session=$(jq -r '.session' <<<"$input")
+command=$(jq -r '.input.command' <<<"$input")
 
 # Only commands that write text: a jj message, or a gh title, body or comment
 if ! grep -Eq -- '(^|[[:space:]])(-m|--message|--stdin)([[:space:]=]|$)|body|--title|(^|[[:space:]])-t[[:space:]]' <<<"$command"; then
@@ -9,12 +9,12 @@ fi
 
 # Running the same command again is how the agent says it has checked the
 # text. A revised command is new text, and gets its own reminder.
-seen="${TMPDIR:-/tmp}/claude-writing-review/$session"
+seen="${TMPDIR:-/tmp}/agent-writing-review/$session"
 mkdir -p "$seen"
 mark="$seen/$(sha256sum <<<"$command" | cut -d' ' -f1)"
-# When the command contains `$()` or a variable, every copy of this hook fires
-# in parallel.
-# Since `mkdir` fails once the mark exists, only the first copy denies it.
+# When the command contains `$()` or a variable, every copy of this hook can
+# fire in parallel. Since `mkdir` fails once the mark exists, only the first
+# copy denies it.
 if ! mkdir "$mark" 2>/dev/null; then
   exit 0
 fi
@@ -27,10 +27,4 @@ fi
 
 reason="This command writes text under the user's name. Before it runs, load the write-as-me skill if it isn't loaded already. $check Revise the text if it needs it, then run the command again. Running the same command again unchanged lets it through."
 
-jq -n --arg reason "$reason" '{
-  hookSpecificOutput: {
-    hookEventName: "PreToolUse",
-    permissionDecision: "deny",
-    permissionDecisionReason: $reason
-  }
-}'
+jq -n --arg reason "$reason" '{ block: true, reason: $reason }'

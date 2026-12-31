@@ -1,11 +1,11 @@
 input=$(cat)
-session=$(jq -r '.session_id' <<<"$input")
-tool_use=$(jq -r '.tool_use_id' <<<"$input")
-state="${TMPDIR:-/tmp}/claude-commit-wrap/$session/$tool_use"
+session=$(jq -r '.session' <<<"$input")
+tool_use=$(jq -r '.call' <<<"$input")
+state="${TMPDIR:-/tmp}/agent-commit-wrap/$session/$tool_use"
 
-# Claude Code fires every copy of this hook in parallel when the command
-# contains `$()` or a variable, as it then matches every `if`. Only the copy
-# whose rename succeeds may rewrite messages.
+# Every copy of this hook can fire in parallel when the command contains `$()`
+# or a variable, as it then matches every `if`. Only the copy whose rename
+# succeeds may rewrite messages.
 claimed="$state.$$"
 if ! mv "$state" "$claimed" 2>/dev/null; then
   exit 0
@@ -38,9 +38,4 @@ else
 $output"
 fi
 
-jq -n --arg context "$context" '{
-  hookSpecificOutput: {
-    hookEventName: "PostToolUse",
-    additionalContext: $context
-  }
-}'
+jq -n --arg context "$context" '{ context: $context }'
