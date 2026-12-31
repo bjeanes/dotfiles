@@ -63,6 +63,14 @@ in
           };
           users.groups.${cfg.group} = { };
 
+          # Since the paths it mounts secrets from never change, it would
+          # otherwise keep connecting with revoked keys
+          systemd.services.${vpnName}.restartTriggers = map (secret: secrets.${secret}.file) [
+            "wg-private-key"
+            "wg-preshared-key"
+            "wg-addresses"
+          ];
+
           systemd.tmpfiles.rules =
             let
               inherit (cfg) user group;
