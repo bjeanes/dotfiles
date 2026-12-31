@@ -50,16 +50,24 @@ in
       providers.opencode-go.apiKey = "!${lib.getExe' pkgs.coreutils "tr"} -d '\\r\\n' <${osConfig.age.secrets.opencode-api-key.path}";
     };
 
-    # For revdiff's extension, whatever `PATH` Pi was started with
-    extraPackages = [ revdiff ];
+    # `revdiff` for its extension, and `npm` to install the npm packages,
+    # regardless of the `PATH` Pi was started with
+    extraPackages = [
+      revdiff
+      pkgs.nodejs
+    ];
 
     # Keeps settings.json writable for `/settings` and `/model`
     mutableSettings = true;
     settings = {
       defaultProvider = "opencode-go";
 
-      # revdiff's own Pi extension, patched so it can review a diff saved to a file
-      packages = [ "${revdiffPi}" ];
+      packages = [
+        # revdiff's own Pi extension, patched so it can review a diff saved to a file
+        "${revdiffPi}"
+        "npm:pi-subagents@0.91.0"
+        "npm:pi-web-access@0.49.0"
+      ];
       skills = [
         "${perSystem.self.jj-hunk-tool}/share/skills/jj-hunk-tool/jj-surgeon"
       ];
@@ -71,5 +79,12 @@ in
   home.file."${cfg.configDir}/mcp.json".source = jsonFormat.generate "pi-mcp.json" {
     "$schema" = "https://pi.dev/schemas/mcp.schema.json";
     inherit mcpServers;
+  };
+
+  home.file."${cfg.configDir}/web-search.json".source = jsonFormat.generate "pi-web-search.json" {
+    retrievalOnly = true;
+    workflow = "none";
+    allowBrowserCookies = false;
+    fetchRouting.allowRemoteHostedProviders = false;
   };
 }
