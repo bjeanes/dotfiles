@@ -8,7 +8,23 @@
   ...
 }:
 let
+  cfg = config.programs.pi-coding-agent;
   hasSecret = name: (osConfig.age.secrets or { }) ? ${name};
+  jsonFormat = pkgs.formats.json { };
+
+  # Pi shows each server's description in its system prompt. Tool search also
+  # ranks the server's tools by that description.
+  mcpDescriptions = {
+    context7 = "Look up current library documentation and API references with Context7";
+    home-assistant = "Control and inspect Home Assistant devices, entities and automations";
+    unifi = "Inspect and manage the UniFi network with confirmation for privileged tools";
+    silverbullet = "Search and maintain Bo's personal SilverBullet notes";
+  };
+
+  mcpServers = lib.mapAttrs (
+    name: server:
+    server // lib.optionalAttrs (mcpDescriptions ? ${name}) { description = mcpDescriptions.${name}; }
+  ) config.agents.mcpServers;
 
   revdiff = inputs.revdiff.packages.${pkgs.stdenv.hostPlatform.system}.default;
   revdiffPi = pkgs.applyPatches {
@@ -39,5 +55,10 @@ in
       # revdiff's own Pi extension, patched so it can review a diff saved to a file
       packages = [ "${revdiffPi}" ];
     };
+  };
+
+  home.file."${cfg.configDir}/mcp.json".source = jsonFormat.generate "pi-mcp.json" {
+    "$schema" = "https://pi.dev/schemas/mcp.schema.json";
+    inherit mcpServers;
   };
 }
