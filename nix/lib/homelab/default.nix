@@ -241,6 +241,74 @@
       };
     };
 
+  # Mirror `from` into `to` ahead of the NAS backup, copying each SQLite
+  # database with `.backup` so the copy is consistent while the service keeps
+  # writing. Everything else is hardlinked where it hasn't changed, so `to`
+  # costs little more than the databases. `exclude` takes paths relative to
+  # `from`.
+  mkSqliteSnapshot =
+    pkgs: svc:
+    {
+      from,
+      to,
+      exclude ? [ ],
+    }:
+    flake.lib.mkPreBackupJob svc {
+      name = "sqlite-snapshot";
+      description = "Snapshot ${svc}'s SQLite databases";
+      script =
+        let
+          rsyncExcludes = map (path: "--exclude=${lib.escapeShellArg "/${path}"}") exclude;
+          findPrunes = lib.concatMap (path: [
+            "-path"
+            (lib.escapeShellArg "./${path}")
+            "-prune"
+            "-o"
+          ]) exclude;
+          to' = lib.escapeShellArg to;
+        in
+        ''
+          set -euo pipefail
+          umask 077
+          cd ${lib.escapeShellArg from}
+
+          databases="$(mktemp)"
+          skip="$(mktemp)"
+          trap 'rm -f "$databases" "$skip"' EXIT
+
+          ${pkgs.findutils}/bin/find . ${toString findPrunes} -type f \
+            \( -name '*.db' -o -name '*.db3' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print0 |
+            while IFS= read -r -d "" db; do
+              if head -c 16 "$db" | ${pkgs.diffutils}/bin/cmp -s - <(printf 'SQLite format 3\0'); then
+                printf '%s\0' "''${db#./}"
+              fi
+            done >"$databases"
+
+          while IFS= read -r -d "" db; do
+            printf '/%s\0' "$db"
+          done <"$databases" >"$skip"
+
+          ${pkgs.rsync}/bin/rsync -a --delete --link-dest=${lib.escapeShellArg from} \
+            --exclude='*-wal' --exclude='*-shm' --exclude='*-journal' \
+            --from0 --exclude-from="$skip" ${toString rsyncExcludes} \
+            ./ ${to'}/
+          ${pkgs.findutils}/bin/find ${to'} -type f \
+            \( -name '*-wal' -o -name '*-shm' -o -name '*-journal' \) -delete
+
+          while IFS= read -r -d "" db; do
+            mkdir -p "$(dirname ${to'}/"$db")"
+            ${pkgs.sqlite}/bin/sqlite3 "$db" ".backup '${to}/$db.tmp'"
+            mv -f ${to'}/"$db.tmp" ${to'}/"$db"
+
+            # SQLite creates these if the service isn't running. Left owned by
+            # root, they would stop the service from opening its database.
+            for f in "$db-wal" "$db-shm"; do
+              [ ! -e "$f" ] || chown --reference="$db" "$f"
+            done
+          done <"$databases"
+        '';
+    };
+
   # `pg_dump` the sidecar to `<backupDir>/<svc>.dump` ahead of the NAS backup
   mkPostgresDump =
     pkgs: config: svc: pg: backupDir:

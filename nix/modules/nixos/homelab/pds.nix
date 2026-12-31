@@ -9,6 +9,7 @@ let
   svc = "pds";
   cfg = config.homelab.services.${svc};
   dataDir = config.services.bluesky-pds.settings.PDS_DATA_DIRECTORY;
+  snapshotDir = "${dataDir}-backup";
 in
 {
   options.homelab.services.${svc} = {
@@ -62,7 +63,20 @@ in
       }
 
       (lib.mkIf cfg.backupToNAS (
-        flake.lib.buildBackupScriptForDir pkgs svc dataDir { inherit (config.homelab) timeZone; }
+        lib.mkMerge [
+          (flake.lib.mkSqliteSnapshot pkgs svc {
+            from = dataDir;
+            to = snapshotDir;
+            exclude = [
+              "did_cache.sqlite"
+              "blocks/tempt"
+            ];
+          })
+          (flake.lib.buildBackupScriptForDir pkgs svc snapshotDir {
+            inherit (config.homelab) timeZone;
+            delete = true;
+          })
+        ]
       ))
     ]
   );
