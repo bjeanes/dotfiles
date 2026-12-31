@@ -82,6 +82,7 @@ in
   ];
 
   "claude-code-oauth-token.age".publicKeys = claudeCode;
+  "context7-api-key.age".publicKeys = claudeCode;
   "homeassistant-mcp-url.age".publicKeys = claudeCode;
   "unifi-mcp-password.age".publicKeys = claudeCode;
 

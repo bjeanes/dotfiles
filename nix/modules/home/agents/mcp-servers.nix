@@ -22,8 +22,28 @@ let
       exec uvx mcp-proxy@0.13.0 --transport streamablehttp
     '';
   };
+
+  context7Mcp = pkgs.writeShellApplication {
+    name = "context7-mcp";
+    runtimeInputs = with pkgs; [
+      coreutils
+      nodejs
+    ];
+    text = ''
+      # Not as an argument, since `ps` shows those to every user
+      CONTEXT7_API_KEY=$(tr -d '\r\n' <${osConfig.age.secrets.context7-api-key.path})
+      export CONTEXT7_API_KEY
+      exec npx -y @upstash/context7-mcp@4.9.21
+    '';
+  };
 in
-lib.optionalAttrs (hasSecret "homeassistant-mcp-url") {
+lib.optionalAttrs (hasSecret "context7-api-key") {
+  context7 = {
+    type = "stdio";
+    command = lib.getExe context7Mcp;
+  };
+}
+// lib.optionalAttrs (hasSecret "homeassistant-mcp-url") {
   home-assistant = {
     type = "stdio";
     command = lib.getExe homeAssistantMcp;

@@ -44,13 +44,6 @@ let
     '';
   };
 
-  claudeRulesDir = pkgs.linkFarm "claude-rules" (
-    lib.mapAttrsToList (name: path: {
-      name = "${name}.md";
-      inherit path;
-    }) (config.agents.rules // { context7 = ./rules/context7.md; })
-  );
-
   # Ahead of Homebrew's own bin, which `brew shellenv` puts first
   pathInit = ''
     export PATH="${claude}/bin:$PATH"
@@ -107,7 +100,7 @@ in
     enable = lib.mkDefault config.workstation.enable;
     package = claude;
     context = claudeContext;
-    rulesDir = claudeRulesDir;
+    rulesDir = config.agents.rulesDir;
 
     # Through a marketplace, since `plugins` links the plugin in as a symlink.
     # revdiff's manifest names its skills directory, which then resolves into
@@ -181,7 +174,7 @@ in
     # .claude/settings.local.json.
     settings.permissions.allow = [
       "Skill(jj-review)"
-      "mcp__context7__query-docs"
+      "mcp__plugin_hm_context7__query-docs"
       "Bash(docker build *)"
       "Bash(docker compose *)"
       "Bash(jj diff *)"

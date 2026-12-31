@@ -13,6 +13,7 @@ let
 
   rules = {
     code = ./rules/code.md;
+    context7 = ./rules/context7.md;
     vcs = ./rules/vcs.md;
     writing = ./rules/writing.md;
   };
