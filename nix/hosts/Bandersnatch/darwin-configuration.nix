@@ -9,6 +9,7 @@
   system.primaryUser = "bjeanes";
   age.secrets.claude-code-oauth-token.owner = config.system.primaryUser;
   age.secrets.context7-api-key.owner = config.system.primaryUser;
+  age.secrets.opencode-api-key.owner = config.system.primaryUser;
   age.secrets.homeassistant-mcp-url.owner = config.system.primaryUser;
   age.secrets.unifi-mcp-password.owner = config.system.primaryUser;
   age.secrets.immich-go-api-key.owner = config.system.primaryUser;

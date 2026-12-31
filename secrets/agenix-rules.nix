@@ -21,7 +21,7 @@ let
 
   all = systems ++ users;
 
-  # For Claude Code's token and MCP credentials
+  # For coding agents' tokens and MCP credentials
   claudeCode = users ++ [
     bandersnatch
     jabberwocky
@@ -85,6 +85,7 @@ in
   "context7-api-key.age".publicKeys = claudeCode;
   "homeassistant-mcp-url.age".publicKeys = claudeCode;
   "unifi-mcp-password.age".publicKeys = claudeCode;
+  "opencode-api-key.age".publicKeys = claudeCode;
 
   # Upload permissions, plus job.create and job.read to pause Immich's jobs
   "immich-go-api-key.age".publicKeys = [
