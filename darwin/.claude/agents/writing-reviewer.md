@@ -2,7 +2,7 @@
 name: writing-reviewer
 description: Checks a draft written under my name - a commit message, PR description, review comment, doc, or the code comments in a diff - against my writing rules, and reports where it breaks them. Give it the draft (or the revision whose comments to check) and say which register it is. It reports findings and leaves the rewording to you.
 tools: Read, Grep, Glob, Bash
-model: inherit
+model: haiku
 skills:
   - write-as-me
 ---
