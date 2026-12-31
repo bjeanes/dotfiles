@@ -10,6 +10,7 @@ let
   cfg = config.homelab.services.${svc};
   dataDir = config.services.bluesky-pds.settings.PDS_DATA_DIRECTORY;
   snapshotDir = "${dataDir}-backup";
+  exportDir = "${dataDir}-export";
 in
 {
   options.homelab.services.${svc} = {
@@ -73,6 +74,35 @@ in
             ];
           })
           (flake.lib.buildBackupScriptForDir pkgs svc snapshotDir {
+            inherit (config.homelab) timeZone;
+            delete = true;
+          })
+
+          { systemd.tmpfiles.rules = [ "d ${exportDir} 0700 root root - -" ]; }
+          (flake.lib.mkPreBackupJob "${svc}-export" {
+            name = "goat";
+            description = "Export every account on the PDS with goat";
+            requires = [ "bluesky-pds.service" ];
+            script =
+              let
+                local = "http://127.0.0.1:${toString cfg.port}";
+                goat = "${pkgs.atproto-goat}/bin/goat";
+              in
+              ''
+                set -euo pipefail
+                export HOME=${exportDir}
+                cd ${exportDir}
+
+                ${pkgs.curl}/bin/curl -fsS '${local}/xrpc/com.atproto.sync.listRepos?limit=1000' |
+                  ${pkgs.jq}/bin/jq -r '.repos[].did' |
+                  while read -r did; do
+                    ${goat} repo export --output "$did.car.tmp" "$did"
+                    mv -f "$did.car.tmp" "$did.car"
+                    ${goat} blob export --pds-host ${local} --output "$did-blobs" "$did"
+                  done
+              '';
+          })
+          (flake.lib.buildBackupScriptForDir pkgs "${svc}-export" exportDir {
             inherit (config.homelab) timeZone;
             delete = true;
           })
