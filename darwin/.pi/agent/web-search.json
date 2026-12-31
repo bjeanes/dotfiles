@@ -1,0 +1,8 @@
+{
+  "allowBrowserCookies": false,
+  "fetchRouting": {
+    "allowRemoteHostedProviders": false
+  },
+  "retrievalOnly": true,
+  "workflow": "none"
+}
