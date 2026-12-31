@@ -3,6 +3,7 @@
 {
   config,
   lib,
+  osConfig,
   perSystem,
   pkgs,
   ...
@@ -32,6 +33,7 @@ let
   );
 
   hooks = import ./hooks { inherit pkgs perSystem; };
+  mcpServers = import ./mcp-servers.nix { inherit lib osConfig pkgs; };
 in
 {
   options.agents = {
@@ -75,6 +77,12 @@ in
       type = lib.types.attrsOf lib.types.unspecified;
       default = hooks;
       description = "Shared hook helpers, scripts and command lists";
+    };
+
+    mcpServers = lib.mkOption {
+      type = lib.types.attrsOf lib.types.unspecified;
+      default = mcpServers;
+      description = "MCP server definitions shared by every harness";
     };
   };
 

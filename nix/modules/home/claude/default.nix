@@ -4,7 +4,6 @@
   config,
   inputs,
   lib,
-  osConfig,
   perSystem,
   pkgs,
   ...
@@ -42,22 +41,6 @@ let
       fi
 
       exec "$real" "$@"
-    '';
-  };
-
-  hasSecret = name: (osConfig.age.secrets or { }) ? ${name};
-
-  homeAssistantMcp = pkgs.writeShellApplication {
-    name = "home-assistant-mcp";
-    runtimeInputs = with pkgs; [
-      coreutils
-      uv
-    ];
-    text = ''
-      # Not as an argument, since `ps` shows those to every user
-      SSE_URL=$(tr -d '\r\n' <${osConfig.age.secrets.homeassistant-mcp-url.path})
-      export SSE_URL
-      exec uvx mcp-proxy@0.13.0 --transport streamablehttp
     '';
   };
 
@@ -141,42 +124,7 @@ in
       rules = "~/.claude/rules";
     };
 
-    # Elsewhere, the server can't read its secret and fails to start
-    mcpServers =
-      lib.optionalAttrs (hasSecret "homeassistant-mcp-url") {
-        home-assistant = {
-          type = "stdio";
-          command = lib.getExe homeAssistantMcp;
-        };
-      }
-      // lib.optionalAttrs (hasSecret "unifi-mcp-password") {
-        unifi = {
-          type = "stdio";
-          command = lib.getExe' pkgs.uv "uvx";
-          args = [ "unifi-network-mcp@0.45.0" ];
-          env = {
-            UNIFI_NETWORK_HOST = "10.10.10.254";
-            UNIFI_NETWORK_CONTROLLER_TYPE = "proxy";
-            UNIFI_NETWORK_USERNAME = "mcp";
-            UNIFI_NETWORK_PASSWORD_FILE = osConfig.age.secrets.unifi-mcp-password.path;
-            UNIFI_NETWORK_TOOL_PERMISSION_MODE = "confirm";
-            UNIFI_POLICY_NETWORK_FIREWALL_POLICIES_DELETE = "true";
-          };
-        };
-      }
-      // {
-        # Not `rex`, which would clash with Rex's own skills and CLI
-        superlogical = {
-          type = "http";
-          url = "https://www.superlogical.com/rex/community-mcp";
-        };
-
-        # Signs in over OAuth with `/mcp`, once per machine
-        silverbullet = {
-          type = "http";
-          url = "https://silverbullet.griffin-climb.ts.net/.mcp";
-        };
-      };
+    mcpServers = config.agents.mcpServers;
 
     # Rules loaded at the start of a session lose their pull as it grows, so
     # bring the writing rules back just before text goes out under my name.

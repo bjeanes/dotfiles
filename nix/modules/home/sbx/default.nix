@@ -26,7 +26,7 @@ let
     done <${pkgs.closureInfo { rootPaths = storeRoots; }}/store-paths
   '';
 
-  servers = lib.getAttrs cfg.mcpServers config.programs.claude-code.mcpServers;
+  servers = lib.getAttrs cfg.mcpServers config.agents.mcpServers;
 
   # Since sbx runs a command-backed server on the host, its secrets stay out
   # of the sandbox. Because `mcp.servers` doesn't take an `env`, a wrapper
@@ -87,7 +87,7 @@ in
     mcpServers = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ "silverbullet" ];
-      description = "Names of my Claude Code MCP servers to give sandboxes, through sbx's MCP gateway";
+      description = "Names of my MCP servers to give sandboxes, through sbx's MCP gateway";
     };
   };
 
