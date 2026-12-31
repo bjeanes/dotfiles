@@ -61,6 +61,11 @@ in
     mutableSettings = true;
     settings = {
       defaultProvider = "opencode-go";
+      defaultTools = [
+        "+grep"
+        "+find"
+        "+ls"
+      ];
 
       packages = [
         # revdiff's own Pi extension, patched so it can review a diff saved to a file
