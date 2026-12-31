@@ -183,6 +183,26 @@ let
     '';
   };
 
+  rendererWatchdog = pkgs.writeShellApplication {
+    name = "waydroid-renderer-watchdog";
+    runtimeInputs = [ config.systemd.package ];
+    text = ''
+      rebuilds=() # the last three, oldest first
+      while read -r line; do
+        # logcat prints a header for each log buffer, whatever the filter.
+        if [[ $line == "--------- beginning of "* ]]; then continue; fi
+        rebuilds+=("$EPOCHSECONDS")
+        if ((''${#rebuilds[@]} > 3)); then rebuilds=("''${rebuilds[@]:1}"); fi
+        if ((''${#rebuilds[@]} == 3 && EPOCHSECONDS - rebuilds[0] <= 600)); then
+          echo "Kiosk Satellite rebuilt its WebView 3 times in $((EPOCHSECONDS - rebuilds[0]))s; restarting waydroid-container"
+          systemctl restart waydroid-container
+          # Give the restart time to work before acting again.
+          exec sleep 1800
+        fi
+      done < <(${waydroid} shell -- logcat -v brief -T 1 -e 'rebuilding the WebView')
+    '';
+  };
+
   # Only used for the first install. Kiosk Satellite updates itself after that,
   # so bumping this won't upgrade it.
   kioskSatelliteApk = pkgs.fetchurl {
@@ -361,6 +381,17 @@ in
       serviceConfig = {
         ExecStart = lib.getExe mirrorAndroidDisplay;
         # `waydroid shell` exits whenever Android isn't running.
+        Restart = "always";
+        RestartSec = "10s";
+      };
+    };
+
+    systemd.services.waydroid-renderer-watchdog = lib.mkIf (cfg.kiosk == "waydroid") {
+      description = "Restart Waydroid when Kiosk Satellite's WebView can't recover";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "waydroid-container.service" ];
+      serviceConfig = {
+        ExecStart = lib.getExe rendererWatchdog;
         Restart = "always";
         RestartSec = "10s";
       };
