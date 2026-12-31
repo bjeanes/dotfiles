@@ -3,6 +3,7 @@
 {
   config,
   lib,
+  perSystem,
   pkgs,
   ...
 }:
@@ -29,6 +30,8 @@ let
   instructions = pkgs.concatText "AGENTS.md" (
     [ context ] ++ map (name: rules.${name}) (lib.attrNames rules)
   );
+
+  hooks = import ./hooks { inherit pkgs perSystem; };
 in
 {
   options.agents = {
@@ -66,6 +69,12 @@ in
       type = lib.types.path;
       default = ./templates/writing-reviewer.md;
       description = "Template for the writing reviewer agent";
+    };
+
+    hooks = lib.mkOption {
+      type = lib.types.attrsOf lib.types.unspecified;
+      default = hooks;
+      description = "Shared hook helpers, scripts and command lists";
     };
   };
 

@@ -89,70 +89,14 @@ let
     substituteInPlace $out/SKILL.md --replace-fail @out@ $out
   '';
 
-  writingReview = pkgs.writeShellApplication {
-    name = "writing-review";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gnugrep
-      jq
-    ];
-    text = builtins.readFile ./hooks/writing-review.sh;
-  };
-
-  commentReview = pkgs.writeShellApplication {
-    name = "comment-review";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gnugrep
-      jq
-    ];
-    text = builtins.readFile ./hooks/comment-review.sh;
-  };
-
-  commitWrapBefore = pkgs.writeShellApplication {
-    name = "commit-wrap-before";
-    runtimeInputs = with pkgs; [
-      coreutils
-      jq
-    ];
-    text = builtins.readFile ./hooks/commit-wrap-before.sh;
-  };
-
-  commitWrapAfter = pkgs.writeShellApplication {
-    name = "commit-wrap-after";
-    runtimeInputs = with pkgs; [
-      coreutils
-      jq
-      perSystem.self.commit-wrap
-    ];
-    text = builtins.readFile ./hooks/commit-wrap-after.sh;
-  };
-
-  # A hook's `if` holds a single permission rule, so each command needs its own
-  writingCommands = [
-    "jj describe"
-    "jj desc"
-    "jj commit"
-    "jj split"
-    "jj new"
-    "gh pr create"
-    "gh pr edit"
-    "gh pr comment"
-    "gh pr review"
-    "gh api"
-  ];
-
-  # `jj squash` is here because it can combine two descriptions
-  wrapCommands = [
-    "jj describe"
-    "jj desc"
-    "jj commit"
-    "jj split"
-    "jj new"
-    "jj squash"
-    "jj hunk"
-    "git commit"
-  ];
+  inherit (config.agents.hooks)
+    writingReview
+    commentReview
+    commitWrapBefore
+    commitWrapAfter
+    writingCommands
+    wrapCommands
+    ;
 
   wrapHooks =
     script:
