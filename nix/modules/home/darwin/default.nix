@@ -7,6 +7,7 @@
   imports = [
     ./orbstack.nix
     ./homebrew.nix
+    ./signed-executables.nix
   ];
 
   config = lib.mkIf (pkgs.stdenv.hostPlatform.isDarwin) (
