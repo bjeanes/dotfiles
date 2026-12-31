@@ -156,11 +156,17 @@ in
     (lib.mkIf cfg.enable {
       environment.systemPackages = [ cfg.package ];
 
+      home-manager.users.${config.system.primaryUser}.signedExecutables.rift = {
+        source = lib.getExe cfg.package;
+        identifier = "git.acsandmann.rift";
+        launchdLabel = "git.acsandmann.rift";
+      };
+
       # Same label as `rift service install`, so the two can't run side by side.
       launchd.user.agents.rift.serviceConfig = {
         Label = "git.acsandmann.rift";
         ProgramArguments = [
-          (lib.getExe cfg.package)
+          config.home-manager.users.${config.system.primaryUser}.signedExecutables.rift.path
           "--config"
           "${configFile}"
         ];
