@@ -1,0 +1,179 @@
+--- a/plugins/pi/extensions/revdiff.ts
++++ b/plugins/pi/extensions/revdiff.ts
+@@ -1,5 +1,5 @@
+ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
++import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
+ import { homedir, tmpdir } from "node:os";
+ import * as path from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -26,6 +26,7 @@
+ 	args: string[];
+ 	argsText: string;
+ 	cwd: string;
++	stdinFile?: string;
+ 	label: string;
+ 	rawOutput: string;
+ 	annotations: AnnotationItem[];
+@@ -73,6 +74,7 @@
+ 			"When revdiff_review captures annotations, read them from the tool result content; do not read revdiff history unless the tool reports an incomplete/missing-output result or the user explicitly asks for history.",
+ 			"If revdiff_review returns no annotations, stop. Do not relaunch revdiff after any no-annotation result unless the user explicitly asks for another review.",
+ 			"Rerun the original revdiff_review target only after code changes or when the user asks to continue reviewing; do not rerun it after explanation-only annotations are answered.",
++			"When revdiff_review reviews a patch file, pass its path as stdinFile and include --stdin in args.",
+ 		],
+ 		parameters: Type.Object({
+ 			args: Type.Optional(
+@@ -86,6 +88,12 @@
+ 					description: "Optional working directory for revdiff and git target resolution. Defaults to the current working directory.",
+ 				}),
+ 			),
++			stdinFile: Type.Optional(
++				Type.String({
++					description:
++						"Optional file containing a unified diff or review text. Use with --stdin in args instead of inheriting the terminal's stdin.",
++				}),
++			),
+ 		}),
+ 		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
+ 			if (!ctx.hasUI) {
+@@ -104,13 +112,23 @@
+ 				pi.events.emit("herdr:blocked", { active: true, label: "revdiff review" });
+ 			}
+ 			try {
+-				const launch = await resolveLaunchSpec(params.args?.trim() ?? "", ctx, cwd);
++				const stdinFile = resolveStdinFile(params.stdinFile, cwd);
++				if (params.stdinFile && !stdinFile) {
++					return toolTextResult("Could not resolve revdiff stdin file.");
++				}
++
++				const launch = stdinFile && !params.args?.trim()
++					? { args: ["--stdin"], label: stdinFile }
++					: await resolveLaunchSpec(params.args?.trim() ?? "", ctx, cwd);
+ 				if (!launch) {
+ 					return toolTextResult("Could not resolve a revdiff launch target.");
+ 				}
++				if (stdinFile && !launch.args.includes("--stdin")) {
++					launch.args.push("--stdin");
++				}
+ 
+ 				onUpdate?.({ content: [{ type: "text", text: `Launching revdiff for ${launch.label} in ${cwd}...` }], details: null });
+-				const result = await runDirectReview(ctx, launch, cwd);
++				const result = await runDirectReview(ctx, launch, cwd, stdinFile);
+ 				if (!result) {
+ 					return toolTextResult("revdiff review did not complete.");
+ 				}
+@@ -165,6 +183,16 @@
+ 	return value;
+ }
+ 
++function resolveStdinFile(rawPath: string | undefined, cwd: string): string | undefined {
++	if (!rawPath?.trim()) return undefined;
++	const resolved = path.resolve(cwd, expandHome(rawPath.trim()));
++	try {
++		return statSync(resolved).isFile() ? resolved : undefined;
++	} catch {
++		return undefined;
++	}
++}
++
+ async function resolveLaunchSpec(rawArgs: string, ctx: ExtensionContext, cwd: string): Promise<LaunchSpec | undefined> {
+ 	const trimmed = rawArgs.trim();
+ 	if (!trimmed) {
+@@ -238,7 +266,12 @@
+ 	return { args: [], label: "uncommitted changes" };
+ }
+ 
+-async function runDirectReview(ctx: ExtensionContext, launch: LaunchSpec, cwd: string): Promise<ReviewResult | undefined> {
++async function runDirectReview(
++	ctx: ExtensionContext,
++	launch: LaunchSpec,
++	cwd: string,
++	stdinFile?: string,
++): Promise<ReviewResult | undefined> {
+ 	const revdiffBin = resolveRevdiffBin();
+ 	if (!revdiffBin) {
+ 		ctx.ui.notify("revdiff binary not found. Install it or set REVDIFF_BIN.", "error");
+@@ -254,7 +287,7 @@
+ 	const exitCode = await ctx.ui.custom<number | null>(async (tui, _theme, _kb, done) => {
+ 		tui.stop();
+ 		process.stdout.write("\x1b[2J\x1b[H");
+-		const result = await spawnReview(revdiffBin, commandArgs, cwd);
++		const result = await spawnReview(revdiffBin, commandArgs, cwd, stdinFile);
+ 		if (result.error) {
+ 			launchError = result.error.message;
+ 		}
+@@ -296,21 +329,25 @@
+ 		return undefined;
+ 	}
+ 
+-	return buildResult(launch, rawOutput, cwd);
++	return buildResult(launch, rawOutput, cwd, stdinFile);
+ }
+ 
+ // async on purpose: a synchronous spawn freezes pi's event loop for the whole review, and herdr's
+ // blocked report needs that loop to reach its socket
+-function spawnReview(bin: string, args: string[], cwd: string): Promise<SpawnOutcome> {
++function spawnReview(bin: string, args: string[], cwd: string, stdinFile?: string): Promise<SpawnOutcome> {
+ 	return new Promise((resolve) => {
+ 		let child: ChildProcess;
++		let inputFd: number | undefined;
++		let finished = false;
+ 		try {
++			inputFd = stdinFile ? openSync(stdinFile, "r") : undefined;
+ 			child = spawn(bin, args, {
+ 				cwd,
+ 				env: withAnnotationExitCode(process.env),
+-				stdio: "inherit",
++				stdio: [inputFd ?? "inherit", "inherit", "inherit"],
+ 			});
+ 		} catch (error) {
++			if (inputFd !== undefined) closeSync(inputFd);
+ 			// spawn reports only a few errnos as an error event and throws the rest (ENOEXEC, a
+ 			// wrong-architecture binary); a rejection here would leave pi's TUI stopped
+ 			resolve({ status: null, signal: null, error: error instanceof Error ? error : new Error(String(error)) });
+@@ -321,6 +358,9 @@
+ 		const stopChild = () => child.kill("SIGTERM");
+ 		process.once("exit", stopChild);
+ 		const finish = (outcome: SpawnOutcome) => {
++			if (finished) return;
++			finished = true;
++			if (inputFd !== undefined) closeSync(inputFd);
+ 			process.off("exit", stopChild);
+ 			resolve(outcome);
+ 		};
+@@ -329,11 +369,12 @@
+ 	});
+ }
+ 
+-function buildResult(launch: LaunchSpec, rawOutput: string, cwd: string): ReviewResult {
++function buildResult(launch: LaunchSpec, rawOutput: string, cwd: string, stdinFile?: string): ReviewResult {
+ 	return {
+ 		args: [...launch.args],
+ 		argsText: shellJoin(launch.args),
+ 		cwd,
++		stdinFile,
+ 		label: launch.label,
+ 		rawOutput,
+ 		annotations: parseAnnotations(rawOutput),
+--- a/plugins/pi/skills/revdiff/SKILL.md
++++ b/plugins/pi/skills/revdiff/SKILL.md
+@@ -44,7 +44,7 @@
+ - `args: "--description-file=/tmp/revdiff-desc.md main"`: include longer markdown review context
+ - `args: "--annotations=/tmp/revdiff-review.md main"`: preload in-session review notes
+ - `args: "main", cwd: "~/source/repo"`: run revdiff from a specific working directory when the session was started elsewhere.
+-- `args: "--stdin"` with a unified diff piped to stdin (e.g. `gh pr diff 123`, `git format-patch -1 --stdout`, a `.patch` file): review a multi-file diff that lives outside the working tree — revdiff parses it as a real diff (one tree entry per file, hunk navigation, per-file annotations) instead of a context-only buffer
++- `args: "--stdin", stdinFile: "/tmp/review.diff"`: review a unified diff or review text from a file without connecting the terminal's stdin. A unified diff is parsed as a real diff (one tree entry per file, hunk navigation, per-file annotations) instead of a context-only buffer. `stdinFile` accepts absolute paths and paths relative to `cwd`.
+ 
+ After `revdiff_review` returns annotations, address them directly from the tool result content. Do not read revdiff history after a successful captured-annotation result. Exit code `10` is success-with-annotations and is handled by the extension; do not report it as a failure. If it returns no annotations, report that no annotations were captured and stop. Do not relaunch revdiff after any no-annotation result unless the user explicitly asks for another review.
+ 
+@@ -90,8 +90,8 @@
+ /revdiff HEAD~3 --description="why this refactor matters"
+ /revdiff HEAD~3 --description-file=/tmp/revdiff-desc.md
+ /revdiff main --annotations=/tmp/revdiff-review.md
+-gh pr diff 123 | revdiff --stdin
+-git format-patch -1 --stdout | revdiff --stdin
++# Save external diff output to a file, then call revdiff_review with:
++# args: "--stdin", stdinFile: "/path/to/diff"
+ ```
+ 
+ ## Recommended natural-language examples
