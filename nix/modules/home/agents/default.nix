@@ -14,6 +14,7 @@ let
   rules = {
     code = ./rules/code.md;
     context7 = ./rules/context7.md;
+    silverbullet = ./rules/silverbullet.md;
     vcs = ./rules/vcs.md;
     writing = ./rules/writing.md;
   };
