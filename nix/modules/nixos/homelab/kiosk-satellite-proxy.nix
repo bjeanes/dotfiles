@@ -59,9 +59,9 @@ in
           "/".return = "404";
 
           "= /kiosk-satellite/releases.json" = {
-            proxyPass = "https://api.github.com";
+            proxyPass = "https://$github_api/repos/${repo}/releases?per_page=30";
             extraConfig = ''
-              rewrite ^ /repos/${repo}/releases?per_page=30 break;
+              set $github_api api.github.com;
 
               # GitHub's Cache-Control says 60 seconds. However, unauthenticated API
               # calls are limited to 60 an hour, and GitHub answers 403 past that.
