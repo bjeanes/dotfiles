@@ -148,7 +148,16 @@ in
         }
 
         (lib.mkIf cfg.backupToNAS (
-          myLib.buildBackupScriptForDir pkgs svc cfg.configDir { inherit (cfg) timeZone; }
+          lib.mkMerge [
+            (myLib.mkSqliteSnapshot pkgs svc {
+              from = cfg.configDir;
+              to = "${cfg.configDir}-backup";
+            })
+            (myLib.buildBackupScriptForDir pkgs svc "${cfg.configDir}-backup" {
+              inherit (cfg) timeZone;
+              delete = true;
+            })
+          ]
         ))
 
         (myLib.mkTailscaleQuadletExposure pkgs config svc {

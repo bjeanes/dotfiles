@@ -90,7 +90,18 @@ in
 
         (mkTailscaleQuadletExposure svc { https = port; })
 
-        (lib.mkIf cfg.backupToNAS (buildBackupScriptForDir cfg.configDir { inherit (cfg) timeZone; }))
+        (lib.mkIf cfg.backupToNAS (
+          lib.mkMerge [
+            (myLib.mkSqliteSnapshot pkgs svc {
+              from = cfg.configDir;
+              to = "${cfg.configDir}-backup";
+            })
+            (buildBackupScriptForDir "${cfg.configDir}-backup" {
+              inherit (cfg) timeZone;
+              delete = true;
+            })
+          ]
+        ))
       ]
     );
 }

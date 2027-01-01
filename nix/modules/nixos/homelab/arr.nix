@@ -143,7 +143,16 @@ let
             ))
             (lib.mkIf cfg.backupToNAS (
               if backupSubdir == null then
-                myLib.buildBackupScriptForDir pkgs name cfg.configDir { inherit (cfg) timeZone; }
+                lib.mkMerge [
+                  (myLib.mkSqliteSnapshot pkgs name {
+                    from = cfg.configDir;
+                    to = "${cfg.configDir}-backup";
+                  })
+                  (myLib.buildBackupScriptForDir pkgs name "${cfg.configDir}-backup" {
+                    inherit (cfg) timeZone;
+                    delete = true;
+                  })
+                ]
               else
                 myLib.buildBackupScriptForDir pkgs name "${cfg.configDir}/${backupSubdir}" {
                   inherit (cfg) timeZone;
