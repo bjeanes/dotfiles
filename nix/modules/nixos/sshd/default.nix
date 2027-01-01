@@ -1,3 +1,4 @@
+{ flake, ... }:
 {
   services.openssh = {
     enable = true;
@@ -8,4 +9,6 @@
       AcceptEnv GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL
     '';
   };
+
+  users.users.bjeanes.openssh.authorizedKeys.keys = [ flake.lib.users.bjeanes.sshKey ];
 }
