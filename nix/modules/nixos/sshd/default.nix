@@ -3,6 +3,7 @@
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;
+    authorizedKeysInHomedir = false;
 
     # To match SetEnv config in vcs/default.nix
     extraConfig = ''
