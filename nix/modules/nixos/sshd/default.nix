@@ -11,8 +11,5 @@
     '';
   };
 
-  users.users.bjeanes.openssh.authorizedKeys.keys = with flake.lib.users.bjeanes; [
-    sshKey
-    previousSshKey
-  ];
+  users.users.bjeanes.openssh.authorizedKeys.keys = [ flake.lib.users.bjeanes.sshKey ];
 }
