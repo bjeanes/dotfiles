@@ -1,4 +1,5 @@
 {
+  config,
   flake,
   pkgs,
   lib,
@@ -47,5 +48,19 @@
       configure-repo-delete-merged = "api repos/{owner}/{repo} --method PATCH -f delete_branch_on_merge=true";
       configure-repo = "!gh configure-repo-squash && gh configure-repo-delete-merged";
     };
+
+    # `gh auth login` rewrites `config.yml`, which fails on a read-only symlink
+    xdg.configFile."gh/config.yml".enable = lib.mkForce false;
+    home.activation.ghConfig =
+      let
+        ghConfig = (pkgs.formats.yaml { }).generate "gh-config.yml" (
+          { version = "1"; } // config.programs.gh.settings
+        );
+      in
+      lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+        run mkdir -p "${config.xdg.configHome}/gh"
+        run rm -f "${config.xdg.configHome}/gh/config.yml"
+        run install -m 644 ${ghConfig} "${config.xdg.configHome}/gh/config.yml"
+      '';
   };
 }
