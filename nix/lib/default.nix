@@ -18,5 +18,6 @@ lib.foldr lib.recursiveUpdate { } (
     ./nvim
     ./quadlet
     ./tailscale
+    ./users
   ]
 )

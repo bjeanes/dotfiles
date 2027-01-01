@@ -1,4 +1,5 @@
 {
+  flake,
   lib,
   pkgs,
   config,
@@ -9,7 +10,7 @@ let
   user.name = "Bo Jeanes";
   user.email = "me@bjeanes.com";
 
-  signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJykg+5TulcwmeKFYSjZmnrL5/Fo4kWmOV1fAyt41Evh";
+  signingKey = flake.lib.users.bjeanes.sshKey;
 in
 {
   config = {
