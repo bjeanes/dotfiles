@@ -83,7 +83,7 @@
 [user]
 	email = "me@bjeanes.com"
 	name = "Bo Jeanes"
-	signingkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJykg+5TulcwmeKFYSjZmnrL5/Fo4kWmOV1fAyt41Evh"
+	signingkey = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDfsjaAsNJcJgT9QVbMerB7TPG2+XFmwR4HyX77ig19uXacu2Naz134+DJgKtFPqXxoZKdcorQi1vsgz3cFvDePGvhtFG1S2Gbz3ic+FL7QRNb1+WJyM6YDLV2bVuzEDA+iaxCAvFrYzrCgBsI4jfK/taqfbZCJKztRTGcN/Mw6yrkcgFquf4O39F+LxDmAxFK8RgwzL7DNC1MqgntHZNhRI7Tfr+7lw4hQI+e9fo7/cQGKOR8RgicDBxc4lSEXjL902YHZORztnJ6VpuXeGLe0pymiP4t09jYgu6Hw24A4c1haoORHTjYEhCmmy7N2PIArOhLUzQYyjeDIv+FdefMC3NlgHJXdoYtjHnKs6EPuqRmYAuMVA7A6qPRaSOujMgrTnA1PedOuQz36MfSa9c4RlntahLuK8OhtRn6BXJPHTh+u5gqyf36TE3HCxHFQqVufu2EqY5pNjw4ZVL91fIEIlHijfPsDUz9iLc2Lr69aCiCDHi3G20jIjGeeGt9U1RWCjlrzQaGiTHJhxR7KanjFZnjU2W9pdOttHLcdJNb8RV+qUA5yT3z43MIo7mwILhOq/eBNUQppQGDANV/DhpLPwd2JZzyAaD/qL9KnNuQ637ZJi1/GqcHHK3uFfu+GucKR1QCumzVuySTuhBYJNuOrlZkqoKkIGK4xjKYEH/OsXQ=="
 
 [include]
 	path = "~/.config/git/local"
